@@ -358,17 +358,19 @@
 				</div>
 			{/if}
 
-			{#if ($config?.features?.enable_notes ?? false) && ($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))}
+			<!-- Notes points at salem, so the gate is the per-user permission only;
+			     enable_notes controls Open WebUI's own notes backend. -->
+			{#if $user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true)}
 				<div class="flex items-center w-full">
 					<a
-						href="/notes"
+						href="/salem/notes"
 						draggable="false"
 						class="flex flex-1 rounded-xl py-1.5 px-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer select-none"
 						on:click={async (e) => {
 							if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-							e.preventDefault();
+							// no preventDefault/goto: salem is a separate app behind the
+							// gateway, so the browser has to navigate for real
 							show = false;
-							goto('/notes');
 							if ($mobile) {
 								await tick();
 								showSidebar.set(false);

@@ -109,10 +109,11 @@
 	const isMenuItemVisible = (id) => {
 		switch (id) {
 			case 'notes':
-				return (
-					($config?.features?.enable_notes ?? false) &&
-					($user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true))
-				);
+				// Not gated on $config.features.enable_notes any more: that flag controls
+				// Open WebUI's own notes backend, and Notes now points at salem. The
+				// per-user permission still applies as a way to hide the row, and
+				// defaults to true.
+				return $user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true);
 			case 'workspace':
 				return (
 					$user?.role === 'admin' ||
@@ -141,7 +142,14 @@
 
 	const getMenuItemMeta = (id) => {
 		const items = {
-			notes: { label: 'Notes', href: '/notes', iconType: 'note' },
+			// Notes resolves to salem, not to Open WebUI's own /notes. salem's is the
+			// notes store the product keeps: it carries a knowledge graph and is wired
+			// into Meetings, and axi's own note table was empty when this was decided.
+			// Open WebUI's /notes route is left in the tree untouched -- deleting
+			// upstream code would deepen the fork for no gain.
+			// external: true because salem is a separate app behind the gateway, so
+			// this needs a real navigation, not a SvelteKit goto().
+			notes: { label: 'Notes', href: '/salem/notes', iconType: 'note', external: true },
 			workspace: { label: 'Workspace', href: '/workspace', iconType: 'workspace' },
 			automations: { label: 'Automations', href: '/automations', iconType: 'automations' },
 			calendar: { label: 'Calendar', href: '/calendar', iconType: 'calendar' },
@@ -948,6 +956,12 @@
 									class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
 									href={meta.href}
 									on:click={async (e) => {
+										if (meta.external) {
+											// let the browser navigate; goto() would look for a SvelteKit
+											// route that does not exist in this app
+											itemClickHandler();
+											return;
+										}
 										e.stopImmediatePropagation();
 										e.preventDefault();
 										goto(meta.href);
@@ -1486,7 +1500,7 @@
 									(error) => {
 										toast.error(`${error}`);
 										return null;
-									}
+								}
 								);
 
 								if (res) {
@@ -1544,7 +1558,7 @@
 										folder_id: null,
 										created_at: item?.created_at ?? null,
 										updated_at: item?.updated_at ?? null
-									}
+								}
 								]);
 							}
 
