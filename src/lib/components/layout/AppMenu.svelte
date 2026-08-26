@@ -42,7 +42,7 @@
 
 {#if app}
 	<div class="flex flex-col min-h-0 flex-1">
-		<div class="flex items-center gap-2 px-3 pb-2 mb-1 border-b border-gray-100 dark:border-gray-900">
+		<div class="flex items-center gap-2 px-3 pt-1 pb-2 mb-1 border-b border-gray-100 dark:border-gray-900">
 			{#if $navLevel === 'options'}
 				<button
 					type="button"
@@ -65,9 +65,6 @@
 			{/if}
 			<div class="font-medium text-sm truncate">
 				{app.label}{$navLevel === 'options' ? ' Options' : ''}
-			</div>
-			<div class="ml-auto text-[10px] tracking-widest uppercase text-gray-400 dark:text-gray-600 font-mono">
-				in axi
 			</div>
 		</div>
 
