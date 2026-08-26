@@ -10,9 +10,13 @@
  * system Settings alone, reached from the user menu. See
  * docs/superpowers/plans/2026-08-24-axi-menu-consolidation.md
  *
- * `external: true` marks a destination served by another app behind the
- * gateway. Those need a real browser navigation -- goto() looks for a
- * SvelteKit route inside this app and will not find one.
+ * salem and finny rows point at /x/<app>/<path>, an axi route that hosts the
+ * app's page inside the axi shell. They are deliberately NOT external: an
+ * external href navigates the whole browser away and the app then draws its
+ * own sidebar, which is exactly what the rail exists to replace.
+ *
+ * `external: true` survives on the type for a destination that genuinely has
+ * to leave axi. Nothing uses it today.
  */
 
 export type MenuRow =
@@ -141,32 +145,28 @@ export const APPS: AppDef[] = [
 		id: 'salem',
 		label: 'Salem',
 		icon: ICON.mic,
-		href: '/salem/',
-		external: true,
+		href: '/x/salem/meetings',
 		root: [
 			{
 				kind: 'link',
 				id: 'salem-meetings',
 				label: 'Meetings',
-				href: '/salem/meetings',
-				icon: ICON.mic,
-				external: true
+				href: '/x/salem/meetings',
+				icon: ICON.mic
 			},
 			{
 				kind: 'link',
 				id: 'salem-notes',
 				label: 'Notes',
-				href: '/salem/notes',
-				icon: ICON.note,
-				external: true
+				href: '/x/salem/notes',
+				icon: ICON.note
 			},
 			{
 				kind: 'link',
 				id: 'salem-connections',
 				label: 'Connections',
-				href: '/salem/connectors',
-				icon: ICON.link,
-				external: true
+				href: '/x/salem/connectors',
+				icon: ICON.link
 			},
 			{ kind: 'divider' },
 			optionsRow('salem')
@@ -176,42 +176,37 @@ export const APPS: AppDef[] = [
 				kind: 'link',
 				id: 'salem-note-templates',
 				label: 'Meeting note templates',
-				href: '/salem/settings/templates',
-				icon: ICON.spark,
-				external: true
+				href: '/x/salem/settings/templates',
+				icon: ICON.spark
 			},
 			{
 				kind: 'link',
 				id: 'salem-my-connections',
 				label: 'Connected accounts',
-				href: '/salem/settings/connections',
-				icon: ICON.link,
-				external: true
+				href: '/x/salem/settings/connections',
+				icon: ICON.link
 			},
 			{ kind: 'label', label: 'Admin' },
 			{
 				kind: 'link',
 				id: 'salem-admin-dashboard',
 				label: 'Dashboard',
-				href: '/salem/settings/admin/dashboard',
-				icon: ICON.chart,
-				external: true
+				href: '/x/salem/settings/admin/dashboard',
+				icon: ICON.chart
 			},
 			{
 				kind: 'link',
 				id: 'salem-admin-usage',
 				label: 'Usage',
-				href: '/salem/settings/admin/usage',
-				icon: ICON.gauge,
-				external: true
+				href: '/x/salem/settings/admin/usage',
+				icon: ICON.gauge
 			},
 			{
 				kind: 'link',
 				id: 'salem-admin-logs',
 				label: 'Logs',
-				href: '/salem/settings/admin/logs',
-				icon: ICON.scroll,
-				external: true
+				href: '/x/salem/settings/admin/logs',
+				icon: ICON.scroll
 			}
 		]
 	},
@@ -219,48 +214,42 @@ export const APPS: AppDef[] = [
 		id: 'finny',
 		label: 'Finny',
 		icon: ICON.users,
-		href: '/finny/',
-		external: true,
+		href: '/x/finny/',
 		root: [
 			{
 				kind: 'link',
 				id: 'finny-dashboard',
 				label: 'Dashboard',
-				href: '/finny/',
-				icon: ICON.grid,
-				external: true
+				href: '/x/finny/',
+				icon: ICON.grid
 			},
 			{
 				kind: 'link',
 				id: 'finny-clients',
 				label: 'Clients',
-				href: '/finny/clients',
-				icon: ICON.users,
-				external: true
+				href: '/x/finny/clients',
+				icon: ICON.users
 			},
 			{
 				kind: 'link',
 				id: 'finny-templates',
 				label: 'Templates',
-				href: '/finny/templates',
-				icon: ICON.spark,
-				external: true
+				href: '/x/finny/templates',
+				icon: ICON.spark
 			},
 			{
 				kind: 'link',
 				id: 'finny-documents',
 				label: 'Documents',
-				href: '/finny/documents',
-				icon: ICON.doc,
-				external: true
+				href: '/x/finny/documents',
+				icon: ICON.doc
 			},
 			{
 				kind: 'link',
 				id: 'finny-teams',
 				label: 'Teams',
-				href: '/finny/teams',
-				icon: ICON.users,
-				external: true
+				href: '/x/finny/teams',
+				icon: ICON.users
 			},
 			{ kind: 'divider' },
 			optionsRow('finny')
@@ -270,17 +259,15 @@ export const APPS: AppDef[] = [
 				kind: 'link',
 				id: 'finny-org',
 				label: 'Organisation',
-				href: '/finny/settings/organization',
-				icon: ICON.building,
-				external: true
+				href: '/x/finny/settings/organization',
+				icon: ICON.building
 			},
 			{
 				kind: 'link',
 				id: 'finny-audit',
 				label: 'Audit',
-				href: '/finny/audit',
-				icon: ICON.scroll,
-				external: true
+				href: '/x/finny/audit',
+				icon: ICON.scroll
 			}
 		]
 	}
@@ -295,6 +282,9 @@ export const appById = (id: string | null): AppDef | undefined =>
  */
 export const appForPath = (pathname: string): AppDef | undefined => {
 	if (pathname.startsWith('/apps')) return appById('xplan');
+	// /x/<app>/... is the host route: axi's shell with the app's page inside it
+	const hosted = pathname.match(/^\/x\/([a-z]+)/);
+	if (hosted) return appById(hosted[1]);
 	if (pathname.startsWith('/salem')) return appById('salem');
 	if (pathname.startsWith('/finny')) return appById('finny');
 	return undefined;
