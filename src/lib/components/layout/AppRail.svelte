@@ -11,16 +11,27 @@
 	 * when a row in the panel is clicked, not when the rail is.
 	 */
 	import { page } from '$app/stores';
+	import { afterNavigate } from '$app/navigation';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import { APPS, appForPath } from '$lib/apps/menu';
 	import { activeApp, navLevel } from '$lib/stores';
 
-	/** Follow the URL, so a deep link or a reload lands on the right app. */
-	$: derived = appForPath($page.url.pathname)?.id ?? null;
-	$: if (derived !== $activeApp) {
-		activeApp.set(derived);
+	/**
+	 * Follow the URL, so a deep link or a reload lands on the right app.
+	 *
+	 * This has to be afterNavigate and NOT a reactive statement. A `$:` block
+	 * that reads $activeApp re-runs when $activeApp changes, so clicking a rail
+	 * icon set the app, re-ran the block, found the URL still pointing at axi,
+	 * and set it straight back to null. The rail looked completely dead: the
+	 * selection was reverted in the same tick it was made.
+	 *
+	 * afterNavigate fires only on real navigation — including the first load —
+	 * so selecting an app no longer feeds back into itself.
+	 */
+	afterNavigate(() => {
+		activeApp.set(appForPath($page.url.pathname)?.id ?? null);
 		navLevel.set('root');
-	}
+	});
 
 	const select = (id: string | null) => {
 		activeApp.set(id);
