@@ -143,7 +143,8 @@ export const APPS: AppDef[] = [
 	},
 	{
 		id: 'salem',
-		label: 'Salem',
+		// Named for what it does, not for the product it came from.
+		label: 'Meetings',
 		icon: ICON.mic,
 		href: '/x/salem/meetings',
 		root: [
@@ -154,14 +155,7 @@ export const APPS: AppDef[] = [
 				href: '/x/salem/meetings',
 				icon: ICON.mic
 			},
-			{
-				kind: 'link',
-				id: 'salem-notes',
-				label: 'Notes',
-				href: '/x/salem/notes',
-				icon: ICON.note
-			},
-			{
+				{
 				kind: 'link',
 				id: 'salem-connections',
 				label: 'Connections',
@@ -212,7 +206,7 @@ export const APPS: AppDef[] = [
 	},
 	{
 		id: 'finny',
-		label: 'Finny',
+		label: 'Documents',
 		icon: ICON.users,
 		href: '/x/finny/',
 		root: [
