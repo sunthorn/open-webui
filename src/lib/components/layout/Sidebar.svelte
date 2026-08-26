@@ -151,7 +151,7 @@
 			// upstream code would deepen the fork for no gain.
 			// external: true because salem is a separate app behind the gateway, so
 			// this needs a real navigation, not a SvelteKit goto().
-			notes: { label: 'Notes', href: '/salem/notes', iconType: 'note', external: true },
+			notes: { label: 'Notes', href: '/x/salem/notes', iconType: 'note' },
 			workspace: { label: 'Workspace', href: '/workspace', iconType: 'workspace' },
 			automations: { label: 'Automations', href: '/automations', iconType: 'automations' },
 			calendar: { label: 'Calendar', href: '/calendar', iconType: 'calendar' },
@@ -906,7 +906,7 @@
 					<Tooltip content="Salem" placement="right">
 						<a
 							class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
-							href="/salem/"
+							href="/x/salem/meetings"
 							draggable="false"
 							aria-label="Salem"
 						>
@@ -931,7 +931,7 @@
 					<Tooltip content="Finny" placement="right">
 						<a
 							class=" cursor-pointer flex rounded-xl hover:bg-gray-100 dark:hover:bg-gray-850 transition group"
-							href="/finny/"
+							href="/x/finny/"
 							draggable="false"
 							aria-label="Finny"
 						>
