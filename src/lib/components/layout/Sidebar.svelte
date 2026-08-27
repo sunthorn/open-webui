@@ -78,7 +78,9 @@
 	import HotkeyHint from '../common/HotkeyHint.svelte';
 
 	const BREAKPOINT = 768;
-	const DEFAULT_PINNED_ITEMS = ['notes', 'workspace'];
+	// No 'notes': notes belong to salem and are reached from the Meetings panel.
+	// Open WebUI's own /notes route stays in the tree, simply unreferenced.
+	const DEFAULT_PINNED_ITEMS = ['workspace'];
 
 	let scrollTop = 0;
 
@@ -110,12 +112,6 @@
 
 	const isMenuItemVisible = (id) => {
 		switch (id) {
-			case 'notes':
-				// Not gated on $config.features.enable_notes any more: that flag controls
-				// Open WebUI's own notes backend, and Notes now points at salem. The
-				// per-user permission still applies as a way to hide the row, and
-				// defaults to true.
-				return $user?.role === 'admin' || ($user?.permissions?.features?.notes ?? true);
 			case 'workspace':
 				return (
 					$user?.role === 'admin' ||
@@ -144,14 +140,6 @@
 
 	const getMenuItemMeta = (id) => {
 		const items = {
-			// Notes resolves to salem, not to Open WebUI's own /notes. salem's is the
-			// notes store the product keeps: it carries a knowledge graph and is wired
-			// into Meetings, and axi's own note table was empty when this was decided.
-			// Open WebUI's /notes route is left in the tree untouched -- deleting
-			// upstream code would deepen the fork for no gain.
-			// external: true because salem is a separate app behind the gateway, so
-			// this needs a real navigation, not a SvelteKit goto().
-			notes: { label: 'Notes', href: '/x/salem/notes', iconType: 'note' },
 			workspace: { label: 'Workspace', href: '/workspace', iconType: 'workspace' },
 			automations: { label: 'Automations', href: '/automations', iconType: 'automations' },
 			calendar: { label: 'Calendar', href: '/calendar', iconType: 'calendar' },

@@ -157,6 +157,13 @@ export const APPS: AppDef[] = [
 			},
 				{
 				kind: 'link',
+				id: 'salem-notes',
+				label: 'Notes',
+				href: '/x/salem/notes',
+				icon: ICON.note
+			},
+			{
+				kind: 'link',
 				id: 'salem-connections',
 				label: 'Connections',
 				href: '/x/salem/connectors',
