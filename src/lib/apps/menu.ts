@@ -173,13 +173,12 @@ export const APPS: AppDef[] = [
 			optionsRow('salem')
 		],
 		options: [
-			{
-				kind: 'link',
-				id: 'salem-note-templates',
-				label: 'Meeting note templates',
-				href: '/x/salem/settings/templates',
-				icon: ICON.spark
-			},
+			// No "Meeting note templates" row yet. salem has the full CRUD API at
+			// /api/templates and the meeting UI picks from it, but there is no page
+			// to manage them — so the row pointed at /settings/templates, which is
+			// not a route. salem's catch-all then rendered the chat shell, which is
+			// why it looked like the menu was navigating to the wrong place.
+			// It is the obvious first thing to build in this panel.
 			{
 				kind: 'link',
 				id: 'salem-my-connections',
