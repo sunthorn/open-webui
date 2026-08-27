@@ -13,7 +13,7 @@
 	import { page } from '$app/stores';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import { APPS, appForPath, ICON } from '$lib/apps/menu';
-	import { activeApp, navLevel } from '$lib/stores';
+	import { activeApp, navLevel, showSidebar, mobile } from '$lib/stores';
 
 	/**
 	 * Follow the URL, so a deep link or a reload lands on the right app.
@@ -39,6 +39,9 @@
 	const select = (id: string | null) => {
 		activeApp.set(id);
 		navLevel.set('root');
+		// Collapsed, the rail is all there is. Picking something should show it,
+		// otherwise the click has no visible effect at all.
+		if (!$mobile && !$showSidebar) showSidebar.set(true);
 	};
 </script>
 

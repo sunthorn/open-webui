@@ -96,7 +96,7 @@
 							viewBox="0 0 24 24"
 							stroke-width="2"
 							stroke="currentColor"
-							class="size-4.5 shrink-0 {row.opensOptions ? 'text-blue-600 dark:text-blue-400' : ''}"
+							class="size-4.5 shrink-0"
 							aria-hidden="true"
 						>
 							<path stroke-linecap="round" stroke-linejoin="round" d={row.icon} />
