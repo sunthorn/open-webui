@@ -50,7 +50,7 @@
 		     depends on this today — but the trap is one line away from returning
 		     the moment anything in here floats. -->
 		<div
-			class="relative z-[70] shrink-0 h-11 flex items-center border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-950/40 backdrop-blur text-sm"
+			class="relative z-[70] shrink-0 min-h-11 py-1.5 flex items-center border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-950/40 backdrop-blur text-sm"
 		>
 			<!-- The bar still sits centred, but as a container rather than as a
 			     huddle. `max-w-3xl mx-auto px-8` is the same container every /apps
