@@ -39,7 +39,7 @@
 
 {#if current}
 	<div
-		class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300 min-w-0"
+		class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 min-w-0"
 		role="status"
 		aria-live="polite"
 	>
@@ -59,11 +59,5 @@
 		>
 			{stopping ? 'Stopping…' : 'Stop'}
 		</button>
-		{#if current.progress}
-			<!-- `w-full` forces this onto its own line in the flex-wrap row above
-			     rather than truncating — a long "page 12 of 23 for Bragg, Rowena"
-			     is worth two lines, not an ellipsis with no way to read the rest. -->
-			<span class="text-gray-400 w-full">{current.progress}</span>
-		{/if}
 	</div>
 {/if}
