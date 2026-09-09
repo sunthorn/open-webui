@@ -270,15 +270,21 @@
 	let openFilter: 'status' | 'type' | null = null;
 	let filtersRoot: HTMLElement;
 
-	const countBy = (get: (c: (typeof book)[number]) => string) =>
-		book.reduce<Record<string, number>>((acc, c) => {
+	// `rows` is a parameter, not a closure over `book`, and both call sites pass
+	// `book` explicitly. That is load-bearing: Svelte derives a reactive
+	// statement's dependencies from the identifiers IN the statement, so a
+	// helper that reads `book` from its own scope leaves `book` untracked —
+	// these counts were computed once against an empty book and never again,
+	// which left every filter with zero options and no dropdown to open.
+	const countBy = (rows: typeof book, get: (c: (typeof book)[number]) => string) =>
+		rows.reduce<Record<string, number>>((acc, c) => {
 			const k = get(c);
 			acc[k] = (acc[k] ?? 0) + 1;
 			return acc;
 		}, {});
 
-	$: statusCounts = countBy((c) => statusKey(c.status));
-	$: typeCounts = countBy((c) => c.type ?? 'unknown');
+	$: statusCounts = countBy(book, (c) => statusKey(c.status));
+	$: typeCounts = countBy(book, (c) => c.type ?? 'unknown');
 	$: statusOptions = STATUS_ORDER.filter((s) => statusCounts[s]);
 	$: typeOptions = TYPE_ORDER.filter((t) => typeCounts[t]);
 
