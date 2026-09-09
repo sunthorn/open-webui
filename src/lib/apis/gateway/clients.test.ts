@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { listAllClients } from './index';
+import { listAllClients, searchClientsLive, GatewayError } from './index';
 
 /**
  * The Clients page used to make ONE request and take whatever came back. The
@@ -90,5 +90,55 @@ describe('listAllClients — the whole book, not the first page of it', () => {
 		const res = await listAllClients('token');
 		expect(res.clients).toHaveLength(12);
 		expect(calls).toHaveLength(1);
+	});
+});
+
+/**
+ * The route this hits (GET /gw/clients/search-live) answers
+ * `{clients: [{id, displayName}]}` — the picker's mergeRows expects
+ * `{id, name}`, the same shape listClients already returns.
+ */
+describe('searchClientsLive — live XPLAN search', () => {
+	it('sends q and renames displayName to name', async () => {
+		const calls: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				calls.push(url);
+				return {
+					ok: true,
+					json: async () => ({
+						clients: [
+							{ id: '1', displayName: 'Abbey, Amy' },
+							{ id: '2', displayName: "O'Brien, Sam" }
+						]
+					})
+				};
+			})
+		);
+
+		const res = await searchClientsLive('token', 'ab');
+
+		expect(res).toEqual([
+			{ id: '1', name: 'Abbey, Amy' },
+			{ id: '2', name: "O'Brien, Sam" }
+		]);
+		const params = new URL(calls[0], 'http://localhost').searchParams;
+		expect(params.get('q')).toBe('ab');
+	});
+
+	it('throws a GatewayError carrying the status on a locked/expired session', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({
+				ok: false,
+				status: 503,
+				json: async () => ({ detail: 'xplan session expired' })
+			}))
+		);
+
+		const err = await searchClientsLive('token', 'ab').catch((e) => e);
+		expect(err).toBeInstanceOf(GatewayError);
+		expect(err.status).toBe(503);
 	});
 });
