@@ -470,29 +470,6 @@ export const listAllClients = async (token: string, q = ''): Promise<ClientListR
 	return { clients, count: clients.length, total: total ?? clients.length };
 };
 
-/**
- * Live XPLAN name search — hits GET /gw/clients/search-live, no sync lag.
- *
- * Unlike listClients/listAllClients (a local read of the synced Postgres
- * book), this reads XPLAN itself through the debug browser's authenticated
- * session, so it carries the same `lock` gate as the rest of the live-read
- * surface and can answer 503 ("sign in again") where the synced-book search
- * cannot. The route answers `{clients: [{id, displayName}]}` — renamed to
- * `name` here so callers get the same `{id, name}` shape listClients does.
- */
-export const searchClientsLive = async (
-	token: string,
-	q: string
-): Promise<{ id: string; name: string }[]> => {
-	const params = new URLSearchParams({ q });
-	const res = await fetch(`${gatewayUrl()}/gw/clients/search-live?${params}`, {
-		headers: { Authorization: `Bearer ${token}` }
-	});
-	if (!res.ok) throw await gatewayError(res);
-	const body: { clients: { id: string; displayName: string }[] } = await res.json();
-	return body.clients.map((c) => ({ id: c.id, name: c.displayName }));
-};
-
 /** One client and every stored section. Null when the client isn't in the book. */
 export const getClientDetail = async (
 	token: string,

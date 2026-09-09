@@ -10,25 +10,45 @@
 	 * /apps/clients is still the client BOOK: archived filters, sharing, new
 	 * clients, CSV import. This only switches.
 	 *
-	 * searchClientsLive lives in `$lib/apis/gateway` (index.ts), not a
-	 * `clients.ts` module — every other gateway/clients.* import in this repo
-	 * (see the Clients page, XplanStatusPill, etc.) already comes from there;
-	 * there is no `$lib/apis/gateway/clients` file to import from.
+	 * Search here MUST hit the synced book (`listClients`), not
+	 * GET /gw/clients/search-live: search_live() (contact-layer/app/
+	 * factfind.py) returns the INDIVIDUAL entity id, but the book — what
+	 * the Clients page selects with, what finny's directory and salem's
+	 * xplan_client_id join on — keys by the HOUSEHOLD id. Picking the same
+	 * person from here and from the Clients page must yield the same id;
+	 * search-live would silently split a couple into two different active-
+	 * client ids depending on which control was used. listClients is also
+	 * available above the `lock` access tier, where search-live 403s.
 	 */
-	import { createEventDispatcher, onMount } from 'svelte';
+	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
 	import { recentClients, setActiveClient } from '$lib/apps/activeClient';
 	import { mergeRows, type PickerRow } from '$lib/apps/clientSearch';
-	import { searchClientsLive } from '$lib/apis/gateway';
+	import { listClients } from '$lib/apis/gateway';
 
 	const dispatch = createEventDispatcher<{ close: void }>();
 
 	let query = '';
 	let results: { id: string; name: string }[] = [];
 	let input: HTMLInputElement;
+	let root: HTMLDivElement;
 	let timer: ReturnType<typeof setTimeout>;
 	let seq = 0;
+	/** Distinct from "no matching clients" — the request itself failed. */
+	let searchFailed = false;
 
-	onMount(() => input?.focus());
+	const handleClickOutside = (e: MouseEvent) => {
+		if (root && !root.contains(e.target as Node)) dispatch('close');
+	};
+
+	onMount(() => {
+		input?.focus();
+		// Attached in onMount, which Svelte runs on the next microtask after
+		// `picking = true` — after the click that set it has finished
+		// dispatching — so the click that opened the picker is never seen by
+		// this listener and can't immediately close it.
+		window.addEventListener('click', handleClickOutside);
+	});
+	onDestroy(() => window.removeEventListener('click', handleClickOutside));
 
 	// Debounced, and sequence-guarded: a slow response for "ab" must not
 	// overwrite a fast one for "abbey".
@@ -36,16 +56,25 @@
 		clearTimeout(timer);
 		const mine = ++seq;
 		const q = query.trim();
+		searchFailed = false;
 		if (!q) {
 			results = [];
 			return;
 		}
 		timer = setTimeout(async () => {
 			try {
-				const found = await searchClientsLive(localStorage.getItem('token') ?? '', q);
-				if (mine === seq) results = found;
+				// 20 is plenty for a type-ahead; the same mapping the Clients
+				// page uses (xplanClientId -> id) so results and recents share
+				// one id space.
+				const found = await listClients(localStorage.getItem('token') ?? '', q, 20);
+				if (mine === seq) {
+					results = found.clients.map((c) => ({ id: c.xplanClientId, name: c.name }));
+				}
 			} catch {
-				if (mine === seq) results = [];
+				if (mine === seq) {
+					results = [];
+					searchFailed = true;
+				}
 			}
 		}, 200);
 	};
@@ -66,6 +95,7 @@
 <svelte:window on:keydown={(e) => e.key === 'Escape' && dispatch('close')} />
 
 <div
+	bind:this={root}
 	class="absolute right-0 top-full mt-1 w-80 max-h-96 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1"
 >
 	<div class="px-2 py-1">
@@ -88,8 +118,14 @@
 			{/if}
 		</button>
 	{:else}
-		<p class="px-3 py-2 text-sm text-gray-500">
-			{query.trim() ? 'No matching clients' : 'Search for a client'}
+		<p
+			class="px-3 py-2 text-sm {searchFailed ? 'text-red-500 dark:text-red-400' : 'text-gray-500'}"
+		>
+			{searchFailed
+				? 'Search failed — try again'
+				: query.trim()
+					? 'No matching clients'
+					: 'Search for a client'}
 		</p>
 	{/each}
 </div>
