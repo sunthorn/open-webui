@@ -21,6 +21,8 @@
 	export let showSyncJobs = false;
 </script>
 
+<!-- "Working on" context bar — the active client follows the planner across
+     every app until they pick a new one on the Clients hub. -->
 <!-- `relative z-[70]` is kept deliberately. `backdrop-blur` is a filter,
      and a filter creates a NEW STACKING CONTEXT, so anything this bar ever
      overlays ranks only against its own siblings unless the bar itself
@@ -32,9 +34,13 @@
 <div
 	class="relative z-[70] shrink-0 min-h-11 py-1.5 flex items-center border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-950/40 backdrop-blur text-sm"
 >
-	<!-- `max-w-3xl mx-auto px-8` is the same container every /apps page uses for
-	     its own content, so the status pill starts on the page's left margin and
-	     the Change/clear pair ends on its right margin.
+	<!-- The bar still sits centred, but as a container rather than as a
+	     huddle. `max-w-3xl mx-auto px-8` is the same container every /apps
+	     page uses for its own content, so the status pill starts on the
+	     page's left margin and the Change/clear pair ends on its right
+	     margin -- instead of the whole group floating in the middle with
+	     nothing under it lining up. Every /apps page now uses this same
+	     width -- data-entry was the last 4xl holdout.
 
 	     `flex-wrap` + `ml-auto` on the right group (not `justify-between`):
 	     neither side can shrink below its own content (a running sync's label,
@@ -42,6 +48,8 @@
 	     longer fit on one line — the right group drops to its own line and stays
 	     right-aligned there instead of rendering on top of the left group. -->
 	<div class="w-full max-w-3xl mx-auto px-8 flex flex-wrap items-center gap-x-3 gap-y-1">
+		<!-- Left edge: XPLAN connection + access, then whatever is running.
+		     Both are "state of the link", and both belong on every page. -->
 		<div class="flex items-center gap-3 min-w-0">
 			<div class="shrink-0">
 				<XplanStatusPill inline />
@@ -51,6 +59,9 @@
 			{/if}
 		</div>
 
+		<!-- Right edge: what you're working on, with the actions on it.
+		     `ml-auto` pushes this to the right edge whether it shares the
+		     first line with the left group or wraps onto its own. -->
 		<div class="flex items-center gap-3 min-w-0 ml-auto">
 			{#if $activeClient}
 				<span class="shrink-0 text-gray-400 uppercase tracking-wide text-[11px] font-semibold"
