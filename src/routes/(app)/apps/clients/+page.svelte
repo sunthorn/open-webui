@@ -285,8 +285,13 @@
 
 	$: statusCounts = countBy(book, (c) => statusKey(c.status));
 	$: typeCounts = countBy(book, (c) => c.type ?? 'unknown');
-	$: statusOptions = STATUS_ORDER.filter((s) => statusCounts[s]);
-	$: typeOptions = TYPE_ORDER.filter((t) => typeCounts[t]);
+	// Every value XPLAN offers stays listed even at zero, greyed out rather than
+	// dropped: "Deceased 0" is an answer, and a control whose options appear and
+	// disappear with the data makes the reader wonder what else is missing.
+	// `unknown` is the exception — it is our fallback, not an XPLAN choice, so it
+	// only appears once something has actually landed in it.
+	$: statusOptions = STATUS_ORDER.filter((s) => s !== 'unknown' || statusCounts[s]);
+	$: typeOptions = TYPE_ORDER.filter((t) => t !== 'unknown' || typeCounts[t]);
 
 	$: filterMenus = [
 		{
@@ -306,6 +311,24 @@
 			labels: TYPE_LABEL
 		}
 	];
+
+	// What the button face says. "All" / "Clients" / "2 of 3" reads as a control
+	// with a current value; a bare "Status ▾" reads as a heading.
+	const summarise = (
+		options: string[],
+		hidden: Set<string>,
+		counts: Record<string, number>,
+		labels: Record<string, string>
+	) => {
+		// An empty bucket is neither shown nor hidden — it has nothing to show.
+		const available = options.filter((o) => counts[o]);
+		const shown = available.filter((o) => !hidden.has(o));
+		if (!available.length) return '—';
+		if (shown.length === available.length) return 'All';
+		if (!shown.length) return 'None';
+		if (shown.length === 1) return labels[shown[0]];
+		return `${shown.length} of ${available.length}`;
+	};
 
 	const toggle = (set: Set<string>, k: string) => {
 		// Reassign, not mutate: Svelte does not track Set mutation.
@@ -474,44 +497,58 @@
 		     lists over the same book. -->
 		<div class="flex items-center gap-2 mb-2" bind:this={filtersRoot}>
 			{#each filterMenus as f}
-				{#if f.options.length > 1}
-					<div class="relative">
-						<button
-							on:click={() => (openFilter = openFilter === f.key ? null : f.key)}
-							class="text-xs px-2.5 py-1.5 rounded-lg border transition {f.hidden.size
-								? 'border-gray-400 dark:border-gray-600 text-gray-800 dark:text-gray-200'
-								: 'border-gray-200 dark:border-gray-700 text-gray-500'} hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-850"
+				<div class="relative">
+					<button
+						on:click={() => (openFilter = openFilter === f.key ? null : f.key)}
+						class="flex items-center gap-2 text-sm px-3 py-2 rounded-xl border bg-white dark:bg-gray-900 transition {f.hidden
+							.size
+							? 'border-gray-800 dark:border-gray-300 text-gray-900 dark:text-gray-100'
+							: 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300'} hover:border-gray-400 dark:hover:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-850"
+					>
+						<span class="text-gray-400">{f.label}</span>
+						<span class="font-medium">{summarise(f.options, f.hidden, f.counts, f.labels)}</span>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke-width="2"
+							stroke="currentColor"
+							class="size-4 text-gray-400 transition-transform {openFilter === f.key ? 'rotate-180' : ''}"
 						>
-							{f.label}{f.hidden.size
-								? ` · ${f.options.length - f.hidden.size}/${f.options.length}`
-								: ''} ▾
-						</button>
-						{#if openFilter === f.key}
-							<div
-								class="absolute left-0 mt-1 z-20 min-w-48 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-lg py-1"
-							>
-								{#each f.options as o}
-									<button
-										on:click={() =>
-											f.key === 'status'
-												? (hiddenStatuses = toggle(hiddenStatuses, o))
-												: (hiddenTypes = toggle(hiddenTypes, o))}
-										class="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-gray-50 dark:hover:bg-gray-850 transition"
-									>
-										<input
-											type="checkbox"
-											checked={!f.hidden.has(o)}
-											tabindex="-1"
-											class="pointer-events-none"
-										/>
-										<span class="flex-1">{f.labels[o]}</span>
-										<span class="text-gray-400 tabular-nums">{f.counts[o]}</span>
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/if}
+							<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+						</svg>
+					</button>
+					{#if openFilter === f.key}
+						<div
+							class="absolute left-0 mt-1 z-20 min-w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl py-1"
+						>
+							{#each f.options as o}
+								{@const empty = !f.counts[o]}
+								<button
+									disabled={empty}
+									title={empty ? `No ${f.labels[o].toLowerCase()} in the synced book` : ''}
+									on:click={() =>
+										f.key === 'status'
+											? (hiddenStatuses = toggle(hiddenStatuses, o))
+											: (hiddenTypes = toggle(hiddenTypes, o))}
+									class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition {empty
+										? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+										: 'hover:bg-gray-50 dark:hover:bg-gray-850'}"
+								>
+									<input
+										type="checkbox"
+										checked={!empty && !f.hidden.has(o)}
+										disabled={empty}
+										tabindex="-1"
+										class="pointer-events-none size-4"
+									/>
+									<span class="flex-1">{f.labels[o]}</span>
+									<span class="tabular-nums {empty ? '' : 'text-gray-400'}">{f.counts[o] ?? 0}</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</div>
 			{/each}
 		</div>
 		<div class="relative">
