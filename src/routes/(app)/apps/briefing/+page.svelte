@@ -47,7 +47,7 @@
 		try {
 			[agenda, connectors, briefing] = await Promise.all([
 				getAgenda(token(), today, weekEnd, refresh),
-				getConnectors(token()),
+				getConnectors(token()).catch(() => null),
 				getBriefing(token()).catch(() => null)
 			]);
 		} catch (e: any) {
