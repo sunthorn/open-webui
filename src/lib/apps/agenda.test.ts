@@ -206,6 +206,19 @@ describe('applyChange', () => {
 		const cleared = applyChange(base, { kind: 'unpin', item: e1 });
 		expect(cleared.events[0].client).toBeUndefined();
 	});
+
+	it('pin works on an event and unpin on a task; reject keeps an existing client', () => {
+		const pinnedEvent = applyChange(base, { kind: 'pin', item: e1, clientId: '7', clientName: 'Nguyen' });
+		expect(pinnedEvent.events[0].client).toEqual({ id: '7', name: 'Nguyen', via: 'pin' });
+		expect(base.events[0].client).toEqual({ id: '5', name: 'Lee', via: 'rule' }); // input untouched
+		const unpinnedTask = applyChange(base, { kind: 'unpin', item: t2 });
+		expect(unpinnedTask.tasks[1].client).toBeUndefined();
+		expect(unpinnedTask.tasks[1].title).toBe('b');
+		const withBoth = task({ id: 'google:l~9', sourceId: 'l~9', title: 'both', client: { id: '5', name: 'Lee', via: 'rule' }, suggestion: { clientId: '9', name: 'X', confidence: 0.7 } });
+		const rejected = applyChange(agendaOf([withBoth]), { kind: 'reject', task: withBoth, clientId: '9', clientName: 'X' });
+		expect(rejected.tasks[0].suggestion).toBeUndefined();
+		expect(rejected.tasks[0].client).toEqual({ id: '5', name: 'Lee', via: 'rule' });
+	});
 });
 
 describe('moveWindow / toLocalInput', () => {
@@ -220,6 +233,10 @@ describe('moveWindow / toLocalInput', () => {
 	it('rejects an empty or backwards window', () => {
 		expect(moveWindow('', '2026-09-21T10:00')).toEqual({ error: 'Pick a start and an end time' });
 		expect(moveWindow('2026-09-21T10:00', '2026-09-21T09:00')).toEqual({ error: 'End must be after start' });
+	});
+
+	it('rejects a malformed datetime', () => {
+		expect(moveWindow('not-a-date', '2026-09-21T10:00')).toEqual({ error: 'Pick a start and an end time' });
 	});
 });
 
