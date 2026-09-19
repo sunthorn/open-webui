@@ -65,7 +65,7 @@
 				<span class="text-xs text-gray-400">{g.tasks.length} · {collapsed[g.key] ? '▸' : '▾'}</span>
 			</button>
 			{#if !collapsed[g.key]}
-				<ul class="divide-y divide-gray-100 dark:divide-gray-800 rounded-b-2xl overflow-hidden">
+				<ul class="divide-y divide-gray-100 dark:divide-gray-800 rounded-b-2xl">
 					{#each g.tasks as t (t.id)}
 						{@const busy = busyId === t.id}
 						<li class="relative flex items-start gap-3 px-4 py-2.5 {busy ? 'opacity-60' : ''}">
