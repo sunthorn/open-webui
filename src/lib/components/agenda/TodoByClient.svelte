@@ -44,9 +44,12 @@
 		menuFor = null;
 		dispatch('snooze', { task: t, choice });
 	};
+	const closeIfOutside = (e: MouseEvent) => {
+		if (menuFor && !(e.target as HTMLElement | null)?.closest('[data-todo-menu]')) menuFor = null;
+	};
 </script>
 
-<svelte:window on:keydown={(e) => e.key === 'Escape' && (menuFor = null)} />
+<svelte:window on:keydown={(e) => e.key === 'Escape' && (menuFor = null)} on:click={closeIfOutside} />
 
 {#if groups.length === 0}
 	<p class="text-sm text-gray-500">No open tasks from any connected source.</p>
@@ -62,7 +65,7 @@
 				<span class="text-xs text-gray-400">{g.tasks.length} · {collapsed[g.key] ? '▸' : '▾'}</span>
 			</button>
 			{#if !collapsed[g.key]}
-				<ul class="divide-y divide-gray-100 dark:divide-gray-800">
+				<ul class="divide-y divide-gray-100 dark:divide-gray-800 rounded-b-2xl overflow-hidden">
 					{#each g.tasks as t (t.id)}
 						{@const busy = busyId === t.id}
 						<li class="relative flex items-start gap-3 px-4 py-2.5 {busy ? 'opacity-60' : ''}">
@@ -93,27 +96,29 @@
 									title={linkDisabled(t) ? 'XPLAN access is locked' : SOURCE_META[t.source].openLabel}
 									class="text-xs text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 disabled:opacity-40 shrink-0">↗</button>
 							{/if}
-							<button type="button" disabled={busy} on:click={() => (menuFor = menuFor === t.id ? null : t.id)} title="More"
-								class="text-xs text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 disabled:opacity-40 shrink-0 px-1">⋯</button>
-							{#if menuFor === t.id}
-								<div class="absolute right-3 top-9 z-10 w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1 text-sm">
-									{#if t.writable}
-										<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => snooze(t, 'tomorrow')}>Snooze to tomorrow</button>
-										<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => snooze(t, 'nextWeek')}>Snooze a week</button>
-									{/if}
-									<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => act('assign', t)}>
-										{t.client ? 'Change client…' : 'Assign client…'}
-									</button>
-									{#if t.client?.via === 'pin'}
-										<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => act('unpin', t)}>Clear client</button>
-									{/if}
-									{#if t.writable}
-										<button type="button" disabled={linkDisabled(t)} class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850 disabled:opacity-40" on:click={() => { menuFor = null; dispatch('open', t); }}>
-											{SOURCE_META[t.source].openLabel} ↗
+							<span class="relative shrink-0" data-todo-menu>
+								<button type="button" disabled={busy} on:click={() => (menuFor = menuFor === t.id ? null : t.id)} title="More"
+									class="text-xs text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 disabled:opacity-40 shrink-0 px-1">⋯</button>
+								{#if menuFor === t.id}
+									<div class="absolute right-0 top-6 z-10 w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1 text-sm">
+										{#if t.writable}
+											<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => snooze(t, 'tomorrow')}>Snooze to tomorrow</button>
+											<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => snooze(t, 'nextWeek')}>Snooze a week</button>
+										{/if}
+										<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => act('assign', t)}>
+											{t.client ? 'Change client…' : 'Assign client…'}
 										</button>
-									{/if}
-								</div>
-							{/if}
+										{#if t.client?.via === 'pin'}
+											<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850" on:click={() => act('unpin', t)}>Clear client</button>
+										{/if}
+										{#if t.writable}
+											<button type="button" disabled={linkDisabled(t)} class="w-full text-left px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-850 disabled:opacity-40" on:click={() => { menuFor = null; dispatch('open', t); }}>
+												{SOURCE_META[t.source].openLabel} ↗
+											</button>
+										{/if}
+									</div>
+								{/if}
+							</span>
 						</li>
 					{/each}
 				</ul>
