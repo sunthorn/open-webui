@@ -50,6 +50,11 @@
 	const calendars = sourceCalendars();
 	const visible = new Set(calendars.map((c) => c.id));
 
+	// Keeps the open event panel showing the current agenda's copy of the
+	// selected event — after a write, a reload, or a rollback — instead of a
+	// stale snapshot from before the change.
+	const resync = () => { if (selected && agenda) selected = agenda.events.find((e) => e.id === selected!.id) ?? selected; };
+
 	const load = async (refresh = false) => {
 		loading = true;
 		loadError = '';
@@ -59,6 +64,7 @@
 				getConnectors(token()).catch(() => null),
 				getBriefing(token()).catch(() => null)
 			]);
+			resync();
 		} catch (e: any) {
 			loadError = e?.message ?? 'Could not load your agenda';
 		} finally {
@@ -120,12 +126,13 @@
 		const before = agenda;
 		busyId = itemOf(c).id;
 		agenda = applyChange(agenda, c);
-		if (selected && 'event' in c && selected.id === c.event.id) selected = agenda.events.find((e) => e.id === c.event.id) ?? null;
+		resync();
 		try {
 			await post(c);
 			await load(true);
 		} catch (e: any) {
 			agenda = before;
+			resync();
 			err = e?.message ?? 'The change did not go through';
 		} finally {
 			busyId = null;
@@ -140,16 +147,20 @@
 	// The XPLAN re-read is a worker job (spends tokens). Same wiring the old page had.
 	const reread = async () => {
 		err = '';
+		jobNote = '';
 		const started = await startJob(token(), 'briefing');
 		if (!started) err = get(syncJobsError) ?? 'Could not start the re-read.';
 	};
 	$: briefingJob = runningJob($syncJobs, 'briefing');
 	$: lastRun = $syncJobs.last.briefing;
 	let seenRun = '';
+	let jobNote = '';
 	$: if (lastRun && lastRun.id !== seenRun) {
 		seenRun = lastRun.id;
-		if (lastRun.status === 'done') void load(true);
-		else if (lastRun.status !== 'cancelled') err = lastRun.error ?? '';
+		if (lastRun.status === 'done') {
+			jobNote = lastRun.error ?? '';
+			void load(true);
+		} else if (lastRun.status !== 'cancelled') err = lastRun.error ?? '';
 	}
 
 	onMount(() => {
@@ -188,6 +199,7 @@
 	</div>
 
 	{#if briefingJob?.progress}<p class="text-xs text-gray-500 -mt-3 mb-4">{briefingJob.progress}</p>{/if}
+	{#if jobNote}<p class="text-xs text-amber-700 dark:text-amber-300 -mt-3 mb-4">{jobNote}</p>{/if}
 	{#if err}<div class="mb-4 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-xl px-4 py-3">{err}</div>{/if}
 	{#each sourceErrors as [src, s]}
 		<div class="mb-2 text-sm text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 rounded-xl px-4 py-2">
@@ -214,7 +226,7 @@
 				</div>
 				{#if briefing?.narrative}
 					<div class="rounded-2xl border border-gray-100 dark:border-gray-800 p-4 text-sm whitespace-pre-line">{briefing.narrative}</div>
-					<p class="text-xs text-gray-400 mt-1">compiled {compiledLabel(briefing.compiledAt)}</p>
+					<p class="text-xs text-gray-400 mt-1">the agent's view, from your calendars and XPLAN · compiled {compiledLabel(briefing.compiledAt)}</p>
 				{:else if attention.length}
 					<ul class="rounded-2xl border border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
 						{#each attention as t (t.id)}
