@@ -416,3 +416,13 @@ def convert_embed_payload_openai_to_ollama(openai_payload: dict) -> dict:
             ollama_payload[optional_key] = openai_payload[optional_key]
 
     return ollama_payload
+
+
+def default_system_prompt(default_params: dict | None, metadata: dict | None) -> str | None:
+    """axi: the system prompt from DEFAULT_MODEL_PARAMS for a model with no
+    saved Models row (the plain chat model), or None. Background tasks
+    (titles, tags, follow-ups — metadata["task"]) never get it."""
+    if (metadata or {}).get('task'):
+        return None
+    system = (default_params or {}).get('system')
+    return system if isinstance(system, str) and system.strip() else None

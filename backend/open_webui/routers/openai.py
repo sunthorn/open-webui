@@ -48,6 +48,7 @@ from open_webui.utils.misc import (
 from open_webui.utils.payload import (
     apply_model_params_to_body_openai,
     apply_system_prompt_to_body,
+    default_system_prompt,
 )
 from open_webui.utils.session_pool import (
     cleanup_response,
@@ -1097,6 +1098,13 @@ async def generate_chat_completion(
 
         await check_model_access(user, model_info, bypass_filter)
     else:
+        # axi: a model with no saved entry still gets the default system
+        # prompt (DEFAULT_MODEL_PARAMS) on chat turns — tasks never do.
+        default_system = default_system_prompt(
+            getattr(request.app.state.config, 'DEFAULT_MODEL_PARAMS', None), metadata
+        )
+        if default_system and not bypass_system_prompt:
+            payload = await apply_system_prompt_to_body(default_system, payload, metadata, user)
         await check_model_access(user, None, bypass_filter)
 
     # Check if model is already in app state cache to avoid expensive get_all_models() call
