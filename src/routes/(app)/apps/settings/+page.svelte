@@ -22,7 +22,7 @@
 		accessMeta,
 		type XplanAccessLevel
 	} from '$lib/apis/gateway';
-	import { readerCheckLabel, needsUpdate, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
+	import { readerCheckLabel, needsUpdate, notCheckedYet, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
 	import { helperPanel, installCommands } from '$lib/apis/gateway/helper';
 	import { copyToClipboard } from '$lib/utils';
 	import XplanAccessControl from '$lib/components/xplan/XplanAccessControl.svelte';
@@ -421,12 +421,16 @@
 
 		{#if readerCheckLabel(xplanVersion, readerCheck)}
 			<div
-				class="mt-6 rounded-lg border px-4 py-3 text-sm {needsUpdate(readerCheck)
+				class="mt-6 rounded-lg border px-4 py-3 text-sm {needsUpdate(readerCheck) || notCheckedYet(xplanVersion, readerCheck)
 					? 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-900/20'
 					: 'border-gray-100 dark:border-gray-800'}"
 			>
 				<div class="font-medium">{readerCheckLabel(xplanVersion, readerCheck)}</div>
-				{#if needsUpdate(readerCheck)}
+				{#if notCheckedYet(xplanVersion, readerCheck)}
+					<p class="text-gray-600 dark:text-gray-300 mt-1">
+						XPLAN updated since axi last checked its pages. The check runs with the next XPLAN sync.
+					</p>
+				{:else if needsUpdate(readerCheck)}
 					<p class="text-gray-600 dark:text-gray-300 mt-1">
 						XPLAN changed how these pages look, so axi may read them wrongly until they are remapped.
 						Their previous data is kept.

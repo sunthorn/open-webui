@@ -11,7 +11,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { page } from '$app/stores';
 	import { getXplanStatus, getXplanAccess, accessMeta, type XplanAccessLevel } from '$lib/apis/gateway';
-	import { readerCheckLabel, needsUpdate, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
+	import { readerCheckLabel, needsUpdate, notCheckedYet, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
 
 	/** `inline` renders as a toolbar item (apps top bar); otherwise it floats. */
 	export let inline = false;
@@ -75,7 +75,7 @@
 		'no-helper': 'bg-amber-500',
 		signin: 'bg-amber-500',
 		locked: 'bg-amber-500',
-		connected: needsUpdate(readerCheck) ? 'bg-amber-500' : 'bg-green-500'
+		connected: needsUpdate(readerCheck) || notCheckedYet(xplanVersion, readerCheck) ? 'bg-amber-500' : 'bg-green-500'
 	}[state];
 
 	const refresh = async (): Promise<boolean> => {

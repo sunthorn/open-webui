@@ -11,11 +11,20 @@ export interface XplanVersion {
 
 export interface ReaderCheck {
 	checkedAt: string | null;
+	/** The release this check ran against; absent from older gateways. */
+	release?: string | null;
 	ok: boolean;
 	changed: string[];
 }
 
 export const needsUpdate = (check: ReaderCheck | null | undefined): boolean => !!check && !check.ok;
+
+/** XPLAN moved to a release the last check did not cover (it was skipped or
+ *  failed): its old result says nothing about the new release. */
+export const notCheckedYet = (
+	version: XplanVersion | null | undefined,
+	check: ReaderCheck | null | undefined
+): boolean => !!version?.release && !!check?.release && check.release !== version.release;
 
 export const readerCheckLabel = (
 	version: XplanVersion | null | undefined,
@@ -23,6 +32,7 @@ export const readerCheckLabel = (
 ): string => {
 	if (!version?.release) return '';
 	const base = `XPLAN ${version.release}`;
+	if (notCheckedYet(version, check)) return `${base} — not checked yet`;
 	if (!needsUpdate(check)) return base;
 	const n = check!.changed.length;
 	return `${base} — ${n} ${n === 1 ? 'feature needs' : 'features need'} updating`;
