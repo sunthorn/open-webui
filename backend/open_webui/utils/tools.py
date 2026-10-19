@@ -92,7 +92,7 @@ from open_webui.tools.builtin import (
     write_note,
 )
 from open_webui.utils.access_control import has_access, has_connection_access, has_permission
-from open_webui.utils.headers import get_custom_headers, include_user_info_headers
+from open_webui.utils.headers import axi_client_header, get_custom_headers, include_user_info_headers
 from open_webui.utils.misc import is_string_allowed
 from open_webui.utils.plugin import load_tool_module_by_id
 from pydantic import BaseModel, Field, create_model
@@ -151,6 +151,9 @@ async def build_tool_server_headers(
     connection_headers = connection.get('headers', None)
     if connection_headers and isinstance(connection_headers, dict):
         headers.update(get_custom_headers(connection_headers, user, metadata))
+
+    # axi: the axi tool server (axi-mcp) gets the client active in the shell.
+    headers.update(axi_client_header(getattr(request, 'headers', None) or {}, connection))
 
     # Add user info headers if enabled
     if ENABLE_FORWARD_USER_INFO_HEADERS and user:

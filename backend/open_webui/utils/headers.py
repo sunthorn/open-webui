@@ -93,9 +93,10 @@ _AXI_CLIENT_RE = re.compile(r'^[A-Za-z0-9:_-]{1,64}$')
 
 def axi_client_header(incoming: Mapping[str, str], api_config: dict) -> dict:
     """axi: pass the active XPLAN client (X-Axi-Client from the shell's chat
-    request) through to the AGENT connection only: the one whose custom
-    headers name the chatting user (X-Axi-Agent-User). A third-party model
-    connection never sees it. Malformed values are dropped, not forwarded."""
+    request) through to axi's own connections only — the agent model
+    connection or the axi tool server (axi-mcp) — recognised by custom
+    headers that name the chatting user (X-Axi-Agent-User). A third-party
+    model or tool connection never sees it. Malformed values are dropped."""
     custom = (api_config or {}).get('headers') or {}
     if not isinstance(custom, dict) or 'X-Axi-Agent-User' not in custom:
         return {}
