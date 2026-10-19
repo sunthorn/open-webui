@@ -9,7 +9,7 @@ users and sessions for the whole stack, hosts the salem and finny pages at
 ## Scope Guard
 - Frontend and backend changes both belong here, including open-webui's own
   auth (users, sessions, sign-in flows).
-- Do **NOT** assume another service's behavior. If salem, finny, hermes,
+- Do **NOT** assume another service's behavior. If salem, finny, axi-mcp,
   contact-layer or security-layer behavior is not documented in
   `../shared-contracts` or a `handoff.md`, it does not exist.
 - Token verification for the other services belongs to `security`, and
@@ -28,6 +28,6 @@ users and sessions for the whole stack, hosts the salem and finny pages at
   a contract violation even if it is structurally identical.
 - A new field this fork's backend adds and its UI relies on (e.g.
   `must_change_password`) goes into `../shared-contracts` in the same change.
-- Read `handoff.md` files from backend repos (`hermes-agent`) **before**
+- Read `handoff.md` files from backend repos (`contact-layer`, `salem`, `finny`) **before**
   integrating any API. The handoff is the source of truth for confirmed data
   shapes and known edge cases.
