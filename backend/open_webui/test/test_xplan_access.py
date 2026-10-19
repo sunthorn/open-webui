@@ -9,7 +9,6 @@ import importlib.util
 import os
 import pathlib
 import tempfile
-from types import SimpleNamespace
 
 import pytest
 
@@ -26,7 +25,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from open_webui.main import app  # noqa: E402
 from open_webui.models.users import Users  # noqa: E402
-from open_webui.utils.headers import get_custom_headers  # noqa: E402
 
 ADMIN = {'name': 'Admin', 'email': 'xadmin@example.com', 'password': 'AdminPassw0rd'}
 PASSWORD = 'Abcdefgh2345'
@@ -110,13 +108,6 @@ def test_session_reports_the_flag(client, admin_token):
     signin = client.post('/api/v1/auths/signin', json={'email': 'session@example.com', 'password': PASSWORD}).json()
     assert signin['xplan_access'] is True
     assert client.get('/api/v1/auths/', headers=_auth(signin['token'])).json()['xplan_access'] is True
-
-
-def test_user_xplan_header_template():
-    h = {'X-Axi-Agent-Xplan': '{{USER_XPLAN}}'}
-    assert get_custom_headers(h, SimpleNamespace(id='u', name='n', email='e', role='user', xplan_access=True)) == {'X-Axi-Agent-Xplan': '1'}
-    assert get_custom_headers(h, SimpleNamespace(id='u', name='n', email='e', role='user', xplan_access=False)) == {'X-Axi-Agent-Xplan': ''}
-    assert get_custom_headers(h, None) == {'X-Axi-Agent-Xplan': ''}
 
 
 def _migration():

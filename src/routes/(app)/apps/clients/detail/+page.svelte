@@ -9,8 +9,8 @@
 	// The agent read that used to sit below it (six sections via hermes,
 	// `agent_output` key `client:{id}`) is gone from this page: five of its six
 	// sections were the same factfind pages read worse, and the sixth — Tasks —
-	// is now read by script from /xtasks/list. The playbook ops still exist
-	// ($lib/apis/xplan/playbook.ts) for anything that wants them.
+	// is now read by script from the task board. The agent read path itself
+	// was removed with Hermes (2026-10).
 	//
 	// Layout: sticky header (who, how fresh, the one button), a grouped rail
 	// of all 24 sections, and a pane showing the selected one. The rail and

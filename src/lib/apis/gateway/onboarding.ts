@@ -1,8 +1,7 @@
 // Per-client onboarding state — the Stage 1-3 pages and the Clients hub.
 //
-// Types MIRROR shared-contracts/types/onboarding.ts (hand-sync convention,
-// see lib/apis/xplan/index.ts:161 — shared-contracts is not in this build's
-// context). onboarding.test.ts asserts STAGES equals the contract's.
+// Types MIRROR shared-contracts/types/onboarding.ts (hand-sync convention:
+// shared-contracts is not in this build's context). onboarding.test.ts asserts STAGES equals the contract's.
 // Contract: shared-contracts/onboarding-stages.md §4.
 import { gatewayError, gatewayUrl } from './index';
 
