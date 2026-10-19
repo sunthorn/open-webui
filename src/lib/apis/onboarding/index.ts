@@ -67,7 +67,7 @@ export const extractExisting = async (token: string, doc: FinnyDocument): Promis
 };
 
 // The XPLAN field taxonomy (docs/xplan-field-mapping.md), compacted for the
-// prompt. hermes/the model maps extracted facts onto these resources.
+// prompt. The model maps extracted facts onto these resources.
 const FIELD_TAXONOMY = [
 	'Personal → Client: title, firstName, preferredName, lastName, dob (ISO), gender, maritalStatus, smoker, tfn(SENSITIVE)',
 	'Contact → Contact: mobile, homePhone, email | Address: residential, postal',

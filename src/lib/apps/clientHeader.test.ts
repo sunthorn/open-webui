@@ -9,7 +9,7 @@ describe('clientHeader', () => {
 		expect(clientHeader(null)).toEqual({});
 		expect(clientHeader('   ')).toEqual({});
 	});
-	it('sends nothing for a value hermes would discard', () => {
+	it('sends nothing for a value axi-mcp would discard', () => {
 		expect(clientHeader('../x')).toEqual({});
 		expect(clientHeader('a'.repeat(65))).toEqual({});
 		expect(clientHeader('a'.repeat(64))).toEqual({ 'X-Axi-Client': 'a'.repeat(64) });

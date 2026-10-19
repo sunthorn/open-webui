@@ -104,7 +104,7 @@ export const saveBriefing = async (token: string, briefing: DailyBriefing): Prom
 };
 
 // --- XPLAN connection status (cheap, token-free) --------------------------
-// Probes the debug Chrome via the gateway (no LLM/hermes call). Lets the
+// Probes the debug Chrome via the gateway (no LLM call). Lets the
 // planner verify the connection without spending tokens; the actual dashboard
 // sync stays a separate, explicit action.
 
@@ -252,7 +252,7 @@ export const saveOnboardingSession = async (token: string, sessionId: string, se
 };
 
 // --- XPLAN guardrail (browser access on/off) -----------------------------
-// locked === true  → hermes cannot open/read/write XPLAN.
+// locked === true  → axi does not open, read or write XPLAN at all.
 //
 // Nothing in the UI calls these any more, and new code should not: `locked` is
 // only the `lock` tier of the three the gateway derives, so this pair cannot
@@ -350,9 +350,9 @@ export interface BookSweepResponse {
 /**
  * Read the WHOLE client book deterministically — no LLM, no tokens, ~6s.
  *
- * The agent path cannot do this at all: the rows live in a same-origin iframe
- * and hermes' browser_snapshot does not descend into iframes, so the model is
- * shown nav chrome and honestly answers "no rows". contact-layer runs a fixed,
+ * The old agent path (Hermes, until 2026-10) could not do this at all: the
+ * rows live in a same-origin iframe and its browser_snapshot did not descend
+ * into iframes, so the model was shown nav chrome and answered "no rows". contact-layer runs a fixed,
  * reviewed script in the page over CDP instead. See BACKLOG.md.
  *
  * A 503 means the browser or XPLAN session is not ready (not signed in, tab
