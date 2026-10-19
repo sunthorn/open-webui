@@ -13,6 +13,7 @@
 	import { get, type Unsubscriber, type Writable } from 'svelte/store';
 	import type { i18n as i18nType } from 'i18next';
 	import { WEBUI_BASE_URL } from '$lib/constants';
+	import { restoreChatModels } from '$lib/apps/chatModels';
 	import equal from 'fast-deep-equal';
 
 	import {
@@ -1412,6 +1413,13 @@
 					(chatContent?.models ?? undefined) !== undefined
 						? chatContent.models
 						: [chatContent.models ?? ''];
+				// axi: a saved model that no longer exists (old "axi" chats)
+				// falls back to the default — the picker is hidden here.
+				selectedModels = restoreChatModels(
+					selectedModels,
+					$models.map((m) => m.id),
+					$config?.default_models ? $config.default_models.split(',') : []
+				);
 
 				if (!($user?.role === 'admin' || ($user?.permissions?.chat?.multiple_models ?? true))) {
 					selectedModels = selectedModels.length > 0 ? [selectedModels[0]] : [''];
