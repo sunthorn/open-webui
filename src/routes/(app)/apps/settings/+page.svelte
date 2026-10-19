@@ -22,6 +22,7 @@
 		accessMeta,
 		type XplanAccessLevel
 	} from '$lib/apis/gateway';
+	import { readerCheckLabel, needsUpdate, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
 	import { helperPanel, installCommands } from '$lib/apis/gateway/helper';
 	import { copyToClipboard } from '$lib/utils';
 	import XplanAccessControl from '$lib/components/xplan/XplanAccessControl.svelte';
@@ -34,6 +35,8 @@
 	let helper: 'running' | 'not-installed' | undefined;
 	let helperDownload = false;
 	// XPLAN access switch is off (Admin → Users). Every step below would 403, so none is shown.
+	let xplanVersion: XplanVersion | null = null;
+	let readerCheck: ReaderCheck | null = null;
 	let notEnabled = false;
 	let probed = false;
 	// The gateway itself is unreachable (network/CORS/auth), as opposed to
@@ -92,6 +95,8 @@
 			helper = s.helper;
 			helperDownload = !!s.helperDownload;
 			notEnabled = !!s.notEnabled;
+			xplanVersion = s.xplanVersion ?? null;
+			readerCheck = s.readerCheck ?? null;
 			level = lvl;
 			probed = true;
 			unreachable = false;
@@ -403,9 +408,9 @@
 						{/if}
 					</div>
 					<p class="text-sm text-gray-500 mt-1 mb-3">
-						<span class="font-medium">Lock</span> turns the agent's browser tools off entirely —
-						it cannot open, read or write XPLAN.
-						<span class="font-medium">Read-only</span> lets it read your data.
+						<span class="font-medium">Lock</span> stops axi touching XPLAN at all — no syncs, no
+						reads, nothing opened.
+						<span class="font-medium">Read-only</span> lets axi read your data.
 						<span class="font-medium">Full</span> also lets it change client records — turn that
 						on only while you're working in XPLAN and watching, then turn it back down.
 					</p>
@@ -413,6 +418,30 @@
 				</div>
 			</li>
 		</ol>
+
+		{#if readerCheckLabel(xplanVersion, readerCheck)}
+			<div
+				class="mt-6 rounded-lg border px-4 py-3 text-sm {needsUpdate(readerCheck)
+					? 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-900/20'
+					: 'border-gray-100 dark:border-gray-800'}"
+			>
+				<div class="font-medium">{readerCheckLabel(xplanVersion, readerCheck)}</div>
+				{#if needsUpdate(readerCheck)}
+					<p class="text-gray-600 dark:text-gray-300 mt-1">
+						XPLAN changed how these pages look, so axi may read them wrongly until they are remapped.
+						Their previous data is kept.
+					</p>
+					<ul class="list-disc pl-5 mt-1">
+						{#each readerCheck?.changed ?? [] as feature}
+							<li>{feature}</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if readerCheck?.checkedAt}
+					<p class="text-xs text-gray-400 mt-1">Checked {new Date(readerCheck.checkedAt).toLocaleString()}</p>
+				{/if}
+			</div>
+		{/if}
 
 		<p class="text-xs text-gray-400 mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
 			The access level is enforced by axi and persisted, so it stays put across restarts.

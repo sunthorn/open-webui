@@ -11,6 +11,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { page } from '$app/stores';
 	import { getXplanStatus, getXplanAccess, accessMeta, type XplanAccessLevel } from '$lib/apis/gateway';
+	import { readerCheckLabel, needsUpdate, type ReaderCheck, type XplanVersion } from '$lib/apps/xplanVersion';
 
 	/** `inline` renders as a toolbar item (apps top bar); otherwise it floats. */
 	export let inline = false;
@@ -25,6 +26,8 @@
 	let helper: 'running' | 'not-installed' | undefined;
 	let helperDownload = false;
 	let notEnabled = false;
+	let xplanVersion: XplanVersion | null = null;
+	let readerCheck: ReaderCheck | null = null;
 	let probed = false;
 	// The gateway itself is unreachable (network/CORS/auth), as opposed to
 	// reachable-but-reporting-a-problem. Tracked separately so the pill can say
@@ -57,8 +60,12 @@
 		'no-helper': helperDownload ? 'Connect your computer' : 'Helper not installed',
 		signin: 'Sign in to XPLAN',
 		locked: 'Locked',
-		connected: `Connected · ${accessMeta(level).label}`
+		connected: `Connected · ${accessMeta(level).label}${needsUpdate(readerCheck) ? ' · XPLAN changed' : ''}`
 	}[state];
+
+	// After an XPLAN release axi re-checks its readers; say which version and
+	// whether anything needs remapping (Settings lists the features).
+	$: versionLabel = readerCheckLabel(xplanVersion, readerCheck);
 
 	$: dot = {
 		checking: 'bg-gray-400',
@@ -68,7 +75,7 @@
 		'no-helper': 'bg-amber-500',
 		signin: 'bg-amber-500',
 		locked: 'bg-amber-500',
-		connected: 'bg-green-500'
+		connected: needsUpdate(readerCheck) ? 'bg-amber-500' : 'bg-green-500'
 	}[state];
 
 	const refresh = async (): Promise<boolean> => {
@@ -82,6 +89,8 @@
 			helper = s.helper;
 			helperDownload = !!s.helperDownload;
 			notEnabled = !!s.notEnabled;
+			xplanVersion = s.xplanVersion ?? null;
+			readerCheck = s.readerCheck ?? null;
 			level = lvl;
 			probed = true;
 			unreachable = false;
@@ -138,7 +147,7 @@
 			<a
 				href={HREF}
 				draggable="false"
-				title="XPLAN connection and agent access"
+				title={versionLabel || 'XPLAN connection and agent access'}
 				class="{base} hover:bg-gray-50 dark:hover:bg-gray-850 {inline ? '' : 'shadow-sm'}"
 			>
 				<span class="size-2 rounded-full {dot}"></span>

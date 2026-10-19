@@ -10,6 +10,7 @@
 //
 // Keeping it relative also means contact-layer needs no published host port:
 // the only way to reach XPLAN is through axi, which is the rule we want.
+import type { ReaderCheck, XplanVersion } from '$lib/apps/xplanVersion';
 export const gatewayUrl = () => '';
 
 /** A failed gateway call, carrying the status so callers can branch on it. */
@@ -117,6 +118,10 @@ export interface XplanStatus {
 	helperDownload?: boolean;
 	/** This account lacks the per-user XPLAN access switch (Admin → Users): nothing below applies to it. */
 	notEnabled?: boolean;
+	/** XPLAN's release/Apex as the last XPLAN job saw them (2026-10-19). Absent on an older gateway. */
+	xplanVersion?: XplanVersion | null;
+	/** The last reader-contract check after an XPLAN release (2026-10-19). */
+	readerCheck?: ReaderCheck | null;
 }
 
 export const getXplanStatus = async (
