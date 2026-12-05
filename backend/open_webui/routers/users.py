@@ -41,6 +41,8 @@ from open_webui.utils.auth import (
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
+JOB_TITLE_MAX = 100  # axi: user.job_title column width
 log = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -546,6 +548,12 @@ async def update_user_by_id(
     session_user: UserModel = Depends(get_admin_user),
     db: AsyncSession = Depends(get_async_session),
 ):
+    if form_data.job_title is not None and len(form_data.job_title.strip()) > JOB_TITLE_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'Job title is too long ({JOB_TITLE_MAX} characters at most)',
+        )
+
     # Prevent modification of the primary admin user by other admins
     try:
         first_user = await Users.get_first_user(db=db)
@@ -612,6 +620,9 @@ async def update_user_by_id(
 
         if form_data.xplan_access is not None:
             update_data['xplan_access'] = form_data.xplan_access
+
+        if form_data.job_title is not None:
+            update_data['job_title'] = form_data.job_title.strip() or None
 
         if update_data:
             updated_user = await Users.update_user_by_id(

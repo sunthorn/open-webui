@@ -29,7 +29,12 @@
 
 	const init = () => {
 		if (selectedUser) {
-			_user = { ...selectedUser, password: '', xplan_access: selectedUser.xplan_access === true };
+			_user = {
+				...selectedUser,
+				password: '',
+				xplan_access: selectedUser.xplan_access === true,
+				job_title: selectedUser.job_title ?? ''
+			};
 			loadUserGroups();
 		}
 	};
@@ -40,7 +45,8 @@
 		name: '',
 		email: '',
 		password: '',
-		xplan_access: false
+		xplan_access: false,
+		job_title: ''
 	};
 
 	let userGroups: any[] | null = null;
@@ -161,6 +167,25 @@
 											</div>
 										</div>
 										<Switch bind:state={_user.xplan_access} />
+									</div>
+
+									<div class="flex flex-col w-full">
+										<div class=" mb-1 text-xs text-gray-500">{$i18n.t('Job title')}</div>
+										<div class="text-xs text-gray-400 mb-1">
+											{$i18n.t("Shown under this person's name in emails and documents axi sends.")}
+										</div>
+
+										<div class="flex-1">
+											<input
+												class="w-full text-sm bg-transparent outline-hidden"
+												type="text"
+												maxlength="100"
+												bind:value={_user.job_title}
+												aria-label={$i18n.t('Job title')}
+												placeholder={$i18n.t('e.g. Financial Planner')}
+												autocomplete="off"
+											/>
+										</div>
 									</div>
 
 									<div class="flex flex-col w-full">

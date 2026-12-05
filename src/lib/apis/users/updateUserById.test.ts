@@ -21,4 +21,13 @@ describe('updateUserById', () => {
 		await updateUserById('t', 'u1', { role: 'user', profile_image_url: '', email: 'a@b.c', name: 'A', password: '' });
 		expect('xplan_access' in JSON.parse(fetchMock.mock.calls[0][1].body)).toBe(false);
 	});
+
+	it('sends job_title so the admin field is saved ("" clears it)', async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+		vi.stubGlobal('fetch', fetchMock);
+		await updateUserById('t', 'u1', {
+			role: 'user', profile_image_url: '', email: 'a@b.c', name: 'A', password: '', job_title: ''
+		});
+		expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ job_title: '' });
+	});
 });

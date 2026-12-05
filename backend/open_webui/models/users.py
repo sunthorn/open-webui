@@ -77,6 +77,9 @@ class User(Base):  # identity & profile
     # axi: may use XPLAN through the shared browser. Admin-set only (never
     # in info, which the user can write). Spec 2026-10-15-xplan-access-switch.
     xplan_access = Column(Boolean, nullable=False, default=False, server_default=false())
+    # axi: job title, signs emails and documents ({planner_title}). Admin-set
+    # only, like xplan_access. Spec 2026-12-03-welcome-email-design §5.5.
+    job_title = Column(String(100), nullable=True)
 
     # Timestamps (epoch seconds)
     last_active_at = Column(BigInteger)
@@ -114,6 +117,7 @@ class UserModel(BaseModel):
 
     oauth: dict | None = None
     xplan_access: bool = False
+    job_title: str | None = None
     scim: dict | None = None
 
     last_active_at: int  # timestamp in epoch
@@ -265,6 +269,8 @@ class UserUpdateForm(BaseModel):
     profile_image_url: str | None = None
     password: str | None = None
     xplan_access: bool | None = None
+    # '' or blank clears it; absent leaves it unchanged.
+    job_title: str | None = None
 
     @field_validator('profile_image_url', mode='before')
     @classmethod

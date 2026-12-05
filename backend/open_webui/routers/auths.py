@@ -143,6 +143,7 @@ async def create_session_response(
         'permissions': user_permissions,
         'must_change_password': user_must_change_password(user),
         'xplan_access': bool(getattr(user, 'xplan_access', False)),
+        'job_title': getattr(user, 'job_title', None),
     }
 
 
@@ -156,6 +157,7 @@ class SessionUserResponse(Token, UserProfileImageResponse):
     permissions: dict | None = None
     must_change_password: bool = False
     xplan_access: bool = False
+    job_title: str | None = None
 
 
 class SessionUserInfoResponse(SessionUserResponse, UserStatus):
@@ -226,6 +228,7 @@ async def get_session_user(
         'permissions': user_permissions,
         'must_change_password': user_must_change_password(user),
         'xplan_access': bool(getattr(user, 'xplan_access', False)),
+        'job_title': getattr(user, 'job_title', None),
     }
 
     return response_data
