@@ -27,6 +27,7 @@
 		applySendTemplate,
 		canSendEmail,
 		defaultPlanner,
+		draftingFor,
 		emailStateOf,
 		needsAgain,
 		sizeLabel
@@ -64,6 +65,8 @@
 	let adding = false;
 	let to = '';
 	let busy = false;
+	// Send again is a second email to the client: one more click to confirm.
+	let confirmAgain = false;
 
 	// Send template naming / deleting, inline (no browser dialogs).
 	let naming: 'save' | 'rename' | null = null;
@@ -124,6 +127,7 @@
 		seen = mine;
 	}
 	$: working = $syncJobs.running.find((j) => j.kind.startsWith('onb_email_') && j.params?.client === client);
+	$: drafting = draftingFor($syncJobs.running, client);
 
 	$: state = emailStateOf(email);
 	$: onBehalf = !!email?.planner && email.planner.id !== $user?.id;
@@ -171,13 +175,21 @@
 			})
 		);
 
-	const send = () =>
-		queued(() =>
+	const send = () => {
+		if (needsAgain(email) && !confirmAgain) {
+			confirmAgain = true;
+			return;
+		}
+		confirmAgain = false;
+		return queued(() =>
 			sendWelcomeEmail(token(), client, {
+				// The preview on screen: a Prepare by someone else since is refused.
+				preparedAt: email?.preparedAt ?? '',
 				...(to && contact?.emails.includes(to) ? { to } : {}),
 				again: needsAgain(email)
 			})
 		);
+	};
 
 	const saveTemplate = async () => {
 		const name = stName.trim();
@@ -318,8 +330,12 @@
 	<div class="flex flex-wrap items-center gap-2 mt-4">
 		<button
 			on:click={prepare}
-			disabled={busy || !!working || !plannerId || !emailTemplateId || !attachable || noDrive}
-			title={noDrive ? 'Connect a drive in Meetings › Connections to draft documents' : ''}
+			disabled={busy || !!working || drafting || !plannerId || !emailTemplateId || !attachable || noDrive}
+			title={noDrive
+				? 'Connect a drive in Meetings › Connections to draft documents'
+				: drafting
+					? 'A document is being drafted — wait for it to finish'
+					: ''}
 			class="rounded-xl bg-black text-white dark:bg-white dark:text-black px-3.5 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40 transition"
 		>
 			{email ? 'Prepare again' : 'Prepare welcome email'}
@@ -346,7 +362,7 @@
 			{#if email.error && state !== 'unrecorded'}
 				<p class="text-xs text-red-600 dark:text-red-400 mb-2">{email.error.message}</p>
 			{/if}
-			{#if state === 'unrecorded'}
+			{#if state === 'unrecorded' || (email.maybeSent && !email.sent)}
 				<p class="text-xs text-amber-700 dark:text-amber-300 mb-2">
 					This email may already have gone out — check Sent Items before using Send again.
 				</p>
@@ -390,13 +406,17 @@
 				{#if email.sent}
 					<p class="text-xs text-gray-400 mt-1">Sent to {email.sent.to} · {new Date(email.sent.at).toLocaleString()}</p>
 				{/if}
-				<div class="flex justify-end mt-3">
+				<div class="flex justify-end items-center gap-2 mt-3">
+					{#if confirmAgain}
+						<span class="text-xs text-amber-700 dark:text-amber-300">The client already has this email.</span>
+						<button class={small} on:click={() => (confirmAgain = false)}>Cancel</button>
+					{/if}
 					<button
 						on:click={send}
 						disabled={busy || !!working || !canSendEmail(email, to)}
 						class="rounded-xl bg-black text-white dark:bg-white dark:text-black px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40 transition"
 					>
-						{needsAgain(email) ? 'Send again' : 'Send'}
+						{confirmAgain ? `Send a second copy to ${to}` : needsAgain(email) ? 'Send again' : 'Send'}
 					</button>
 				</div>
 			{/if}

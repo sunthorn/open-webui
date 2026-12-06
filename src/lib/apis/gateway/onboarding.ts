@@ -158,8 +158,11 @@ export interface WelcomeEmail {
 	text: string;
 	attachments: EmailAttachment[];
 	stale: boolean;
-	error: { code: string; message: string } | null;
+	/** `phase`: did Prepare or Send fail (a failed Prepare leaves nothing to send). */
+	error: { code: string; message: string; phase?: 'prepare' | 'send' } | null;
 	sent: { at: string; to: string; by: string; messageId: string } | null;
+	/** A send that may have mailed the client (no answer, or not recorded): only Send again. */
+	maybeSent?: boolean;
 }
 
 /** Mirrors SendTemplate in shared-contracts/types/onboarding.ts — keep in sync. */

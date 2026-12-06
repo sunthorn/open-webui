@@ -33,11 +33,11 @@ describe('welcome email gateway calls', () => {
 			emailTemplateId: 'e1',
 			attachments: { steps: ['enquiry.fsg'], templateIds: [], fileIds: [] }
 		});
-		await sendWelcomeEmail('tok', '899317', { to: 'a@x.com', again: true });
+		await sendWelcomeEmail('tok', '899317', { preparedAt: 'p1', to: 'a@x.com', again: true });
 		expect(calls[0].url).toMatch(/\/gw\/onboarding\/899317\/welcome-email\/prepare$/);
 		expect(JSON.parse(calls[0].init.body as string).plannerId).toBe('u');
 		expect(calls[1].url).toMatch(/\/welcome-email\/send$/);
-		expect(JSON.parse(calls[1].init.body as string)).toEqual({ to: 'a@x.com', again: true });
+		expect(JSON.parse(calls[1].init.body as string)).toEqual({ preparedAt: 'p1', to: 'a@x.com', again: true });
 	});
 
 	it('reads a null email and throws the gateway refusal', async () => {

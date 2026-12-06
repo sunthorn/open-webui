@@ -3,7 +3,9 @@ import {
 	applySendTemplate,
 	canSendEmail,
 	defaultPlanner,
+	draftingFor,
 	emailStateOf,
+	needsAgain,
 	leftOutOf,
 	NOT_IN_EMAIL_HINT
 } from './welcomeEmail';
@@ -110,5 +112,24 @@ describe('leftOutOf', () => {
 		expect(leftOutOf(sent, 'enquiry.fsg')).toBe(false);
 		expect(leftOutOf(email(), 'enquiry.fact_find')).toBe(false);
 		expect(NOT_IN_EMAIL_HINT).toBe("Not in the email — tick when you've given it another way.");
+	});
+});
+
+describe('final review fixes', () => {
+	it('an email that may have gone out needs Send again and reads as unrecorded', () => {
+		const e = email({ maybeSent: true });
+		expect(needsAgain(e)).toBe(true);
+		expect(emailStateOf(e)).toBe('unrecorded');
+	});
+	it('a failed Prepare leaves nothing to send', () => {
+		const e = email({ status: 'failed', error: { code: 'too_large', message: 'x', phase: 'prepare' } });
+		expect(canSendEmail(e, 'ann@x.com')).toBe(false);
+	});
+	it('Prepare waits while a row of this client is being drafted', () => {
+		const running = [
+			{ id: 'j', kind: 'onb_draft', status: 'running', params: { client: '1', step: 'enquiry.fsg' } }
+		] as never;
+		expect(draftingFor(running, '1')).toBe(true);
+		expect(draftingFor(running, '2')).toBe(false);
 	});
 });

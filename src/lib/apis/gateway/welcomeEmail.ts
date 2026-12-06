@@ -49,7 +49,7 @@ export const prepareWelcomeEmail = async (
 export const sendWelcomeEmail = async (
 	token: string,
 	client: string,
-	input: { to?: string; again?: boolean }
+	input: { preparedAt: string; to?: string; again?: boolean }
 ): Promise<{ jobId: string; status: string }> =>
 	await call(`${base(client)}/send`, { method: 'POST', body: JSON.stringify(input) }, token);
 

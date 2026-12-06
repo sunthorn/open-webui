@@ -1,4 +1,5 @@
 // The one welcome email panel's pure helpers (onboarding-stages §11).
+import type { SyncJob } from '$lib/apis/gateway/jobs';
 import type {
 	Planner,
 	SendTemplate,
@@ -58,7 +59,7 @@ export type EmailState =
 export const emailStateOf = (e: WelcomeEmail | null): EmailState => {
 	if (!e) return 'none';
 	if (e.status === 'preparing' || e.status === 'sending') return e.status;
-	if (e.error?.code === 'sent_unrecorded') return 'unrecorded';
+	if (e.error?.code === 'sent_unrecorded' || e.maybeSent) return 'unrecorded';
 	if (e.status === 'failed') return 'failed';
 	if (e.stale) return 'stale';
 	return e.status === 'sent' ? 'sent' : 'ready';
@@ -67,12 +68,17 @@ export const emailStateOf = (e: WelcomeEmail | null): EmailState => {
 /** Send is offered on a finished, fresh preview with a recipient. */
 export const canSendEmail = (e: WelcomeEmail | null, to: string): boolean => {
 	if (!e || !to || e.stale || !e.subject || !e.attachments.length) return false;
-	return e.status === 'ready' || e.status === 'sent' || e.status === 'failed';
+	if (e.status === 'failed') return e.error?.phase !== 'prepare';
+	return e.status === 'ready' || e.status === 'sent';
 };
 
 /** Send needs `again` once the client has had this email (or may have). */
 export const needsAgain = (e: WelcomeEmail | null): boolean =>
-	!!e && (!!e.sent || e.error?.code === 'sent_unrecorded');
+	!!e && (!!e.sent || !!e.maybeSent || e.error?.code === 'sent_unrecorded');
+
+/** Prepare waits for a row of this client being drafted (the page's auto-draft, a Regenerate). */
+export const draftingFor = (running: SyncJob[], client: string): boolean =>
+	running.some((j) => j.kind === 'onb_draft' && j.params?.client === client);
 
 /** A row left out of a sent email: the planner ticks it when handed over another way. */
 export const leftOutOf = (e: WelcomeEmail | null, step: Step): boolean =>
