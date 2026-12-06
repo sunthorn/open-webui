@@ -83,11 +83,11 @@ describe('onboarding gateway client', () => {
 	});
 
 	it('a 409 gate surfaces as a GatewayError carrying the detail', async () => {
-		stub(409, { detail: 'draft it first' });
-		await expect(runAction(TOKEN, '899317', 'enquiry.fsg', 'onb_send')).rejects.toMatchObject({
+		stub(409, { detail: 'already done — untick it to redraft' });
+		await expect(runAction(TOKEN, '899317', 'enquiry.fsg', 'onb_draft')).rejects.toMatchObject({
 			name: 'GatewayError',
 			status: 409,
-			message: 'draft it first'
+			message: 'already done — untick it to redraft'
 		});
 	});
 

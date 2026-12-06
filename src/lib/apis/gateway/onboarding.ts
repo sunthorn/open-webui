@@ -125,7 +125,52 @@ export interface TemplateChoices {
 	selected: string | null;
 }
 
-export type OnboardingJobKind = 'onb_draft' | 'onb_send' | 'onb_book' | 'onb_analyse';
+export type OnboardingJobKind = 'onb_draft' | 'onb_book' | 'onb_analyse';
+
+/** Mirrors Planner in shared-contracts/types/onboarding.ts — keep in sync. */
+export interface Planner {
+	id: string;
+	name: string;
+	email: string;
+	title: string | null;
+}
+
+/** Mirrors EmailAttachment in shared-contracts/types/onboarding.ts — keep in sync. */
+export interface EmailAttachment {
+	step: Step | null;
+	fileId: string;
+	name: string;
+	size: number;
+	url: string;
+	template: { id: string; name: string; versionNumber: number | null } | null;
+}
+
+/** Mirrors WelcomeEmail in shared-contracts/types/onboarding.ts (onboarding-stages §11) — keep in sync. */
+export interface WelcomeEmail {
+	status: 'preparing' | 'ready' | 'sending' | 'sent' | 'failed';
+	source: 'template';
+	preparedAt: string | null;
+	preparedBy: string | null;
+	planner: Planner | null;
+	emailTemplate: { id: string; name: string; versionId: string; versionNumber: number } | null;
+	subject: string;
+	html: string;
+	text: string;
+	attachments: EmailAttachment[];
+	stale: boolean;
+	error: { code: string; message: string } | null;
+	sent: { at: string; to: string; by: string; messageId: string } | null;
+}
+
+/** Mirrors SendTemplate in shared-contracts/types/onboarding.ts — keep in sync. */
+export interface SendTemplate {
+	id: string;
+	name: string;
+	emailTemplateId: string;
+	attachments: { steps: Step[]; templateIds: string[] };
+	createdBy: string;
+	updatedAt: string | null;
+}
 
 const auth = (token: string) => ({
 	Authorization: `Bearer ${token}`,

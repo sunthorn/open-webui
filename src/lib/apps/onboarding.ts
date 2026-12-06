@@ -123,11 +123,6 @@ export const autoDraftSteps = (state: OnboardingState | null): Step[] => {
 		.map((a) => a.step);
 };
 
-export const emailOf = (a: OnboardingAction) =>
-	(a.detail?.email as
-		| { subject?: string; html?: string; text?: string; to?: string | null }
-		| undefined) ?? null;
-
 export const errorOf = (a: OnboardingAction) =>
 	(a.detail?.error as { code?: string; message?: string } | undefined) ?? null;
 
@@ -220,45 +215,9 @@ export const bookingLinkEmail = (clientName: string) => {
 	};
 };
 
-/**
- * Who Send mails: the address the draft recorded, else the client's current
- * email from the last XPLAN sync (onb_send works it out again at send time,
- * so an email added after drafting needs no Regenerate).
- */
-export const recipientOf = (a: OnboardingAction, contact?: OnboardingContact | null): string | null =>
-	emailOf(a)?.to || contact?.email || null;
-
-export const canSend = (a: OnboardingAction, contact?: OnboardingContact | null): boolean =>
-	a.status === 'ready' && !!recipientOf(a, contact);
-
-/** Why Send is off on a ready row: no address on the draft or the XPLAN record. */
+/** No address on the XPLAN record: where to add one. */
 export const NO_EMAIL_HINT =
 	'No email on file. Add a Home or Work Email in XPLAN, then click Re-read from XPLAN on the client page.';
-
-/**
- * Which Send a document row offers (onboarding-stages.md §4 send gate):
- * `send` on ready; `again` on sent, or on a failed row that was ever sent
- * (has an emailRef); `retry` on a failed row that kept its draft and was
- * never sent (a send-side failure); `unrecorded` when the mail went out but the
- * row could not say so — only an explicit "Send again" is offered then,
- * because a plain retry would mail the client twice.
- */
-export type SendMode = 'send' | 'again' | 'retry' | 'unrecorded';
-
-export const sendModeOf = (a: OnboardingAction): SendMode | null => {
-	if (a.status === 'ready') return 'send';
-	if (a.status === 'sent') return 'again';
-	if (a.status === 'failed' && a.draftRef) {
-		if (errorOf(a)?.code === 'sent_unrecorded') return 'unrecorded';
-		// Sent before (a Regenerate that then failed): a plain Send would mail
-		// the client the same document twice.
-		return a.emailRef ? 'again' : 'retry';
-	}
-	return null;
-};
-
-/** Does this Send carry `args.again`? */
-export const sendsAgain = (mode: SendMode): boolean => mode === 'again' || mode === 'unrecorded';
 
 /**
  * A booking on a booked row (sent/done, or booked-but-unrecorded) must say

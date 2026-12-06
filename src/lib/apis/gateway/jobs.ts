@@ -22,6 +22,10 @@ export type SyncJobKind =
 	| 'onb_book'
 	| 'onb_detect'
 	| 'onb_analyse'
+	// The one welcome email (onboarding-stages §11), started from
+	// ./welcomeEmail.ts. 'onb_send' stays for jobs recorded before it.
+	| 'onb_email_prepare'
+	| 'onb_email_send'
 	| 'profile_fill';
 
 /**
@@ -88,6 +92,8 @@ export const KIND_LABEL: Record<SyncJobKind, string> = {
 	onb_book: 'Booking',
 	onb_detect: 'Checking replies',
 	onb_analyse: 'Analysing',
+	onb_email_prepare: 'Preparing email',
+	onb_email_send: 'Sending email',
 	profile_fill: 'Profile'
 };
 

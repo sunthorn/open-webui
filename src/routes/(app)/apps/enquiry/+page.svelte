@@ -35,34 +35,30 @@
 		byStep,
 		canBook,
 		canContinue,
-		canSend,
-		recipientOf,
 		NO_EMAIL_HINT,
 		doneCount,
-		emailOf,
 		errorOf,
 		isStuckDrafting,
 		jobRefusal,
 		pickNeedsAgain,
 		runningFor,
-		sendModeOf,
-		sendsAgain,
 		slotOf,
 		bookingOf,
 		bookedByClientOf,
 		bookingLinkEmail,
 		linkSentOf,
-		hourSlotStart,
-		type SendMode
+		hourSlotStart
 	} from '$lib/apps/onboarding';
+	import { leftOutOf, NOT_IN_EMAIL_HINT } from '$lib/apps/welcomeEmail';
+	import type { WelcomeEmail } from '$lib/apis/gateway/onboarding';
 	import { syncJobs, refreshJobs, startJobPolling } from '$lib/stores/syncJobs';
 	import XplanLink from '$lib/components/xplan/XplanLink.svelte';
 	import Eye from '$lib/components/icons/Eye.svelte';
-	import PaperAirplane from '$lib/components/icons/PaperAirplane.svelte';
 	import ArrowPath from '$lib/components/icons/ArrowPath.svelte';
 	import Calendar from '$lib/components/icons/Calendar.svelte';
 	import Link from '$lib/components/icons/Link.svelte';
 	import BookMeetingWindow from '$lib/components/apps/BookMeetingWindow.svelte';
+	import WelcomeEmailPanel from '$lib/components/apps/WelcomeEmailPanel.svelte';
 
 	let state: OnboardingState | null = null;
 	let loading = true;
@@ -75,12 +71,8 @@
 	// Bumped on every open(): an await that resumes under a newer generation
 	// belongs to a client no longer on screen and must not write anything.
 	let openGen = 0;
-	// Send modal
-	let sendFor: OnboardingAction | null = null;
-	let sendMode: SendMode = 'send';
-	let subject = '';
-	let html = '';
-	let sending = false;
+	// The welcome email the panel last read (rows left out of a sent one get a hint).
+	let welcome: WelcomeEmail | null = null;
 	// Book discovery meeting window: the row it is for, the onb_book job it
 	// queued (the window waits for it), and that job's refusal.
 	let bookFor: OnboardingAction | null = null;
@@ -126,8 +118,7 @@
 		const gen = ++openGen;
 		requestedFor = id;
 		state = null;
-		sendFor = null;
-		sending = false;
+		welcome = null;
 		linkFor = null;
 		linkBusy = false;
 		linkErr = '';
@@ -223,6 +214,11 @@
 		await run(step, 'onb_draft', { template_id });
 	};
 
+	/** Where a document row was mailed (the welcome email), or an older per-row send's address. */
+	const sentTo = (a: OnboardingAction): string | null =>
+		(a.detail?.sent_to as string | undefined) ??
+		((a.detail?.email as { to?: string } | undefined)?.to ?? null);
+
 	const templateOf = (a: OnboardingAction) =>
 		((a.detail?.template as { name?: string } | undefined)?.name ?? '') || null;
 
@@ -287,45 +283,6 @@
 		if (gen === openGen) await load(id, gen);
 	};
 
-	// The address the open Send goes to: the draft's, else the client's
-	// current one; the planner may pick another address on the record.
-	let sendTo = '';
-	$: contact = state?.contact ?? null;
-	$: recipients = [...new Set([...(contact?.emails ?? []), ...(sendFor && recipientOf(sendFor, contact) ? [recipientOf(sendFor, contact)!] : [])])];
-
-	const openSend = (a: OnboardingAction, mode: SendMode) => {
-		sendFor = a;
-		sendMode = mode;
-		sendTo = recipientOf(a, state?.contact) ?? '';
-		subject = emailOf(a)?.subject ?? '';
-		html = emailOf(a)?.html ?? '';
-	};
-
-	const confirmSend = async () => {
-		if (!sendFor) return;
-		// The modal belongs to the client it was opened for. If the active
-		// client changed under it, sending would mail this body to someone else.
-		if (
-			sendFor.xplanClientId !== $linkableClientId ||
-			sendFor.xplanClientId !== state?.lead.xplanClientId
-		) {
-			sendFor = null;
-			error = 'The active client changed — nothing was sent. Open Send again for this client.';
-			return;
-		}
-		sending = true;
-		const current = await run(sendFor.step, 'onb_send', {
-			again: sendsAgain(sendMode),
-			email: { subject, html },
-			// Only an address on the client's record is sent as a pick; the
-			// gateway refuses anything else.
-			...(sendTo && contact?.emails.includes(sendTo) ? { to: sendTo } : {})
-		});
-		// A switch meanwhile already reset the modal for the new client.
-		if (!current) return;
-		sending = false;
-		sendFor = null;
-	};
 
 	const openBook = (a: OnboardingAction) => {
 		bookErr = '';
@@ -453,15 +410,10 @@
 	const SECOND_INVITE =
 		'This sends a second invite — the first one is not cancelled; remove it from your calendar if you are rescheduling.';
 
-	const sendLabel: Record<SendMode, string> = {
-		send: 'Send',
-		retry: 'Send',
-		again: 'Send again',
-		unrecorded: 'Send again'
-	};
 
 	const bookLabel = (a: OnboardingAction): string => (pickNeedsAgain(a) ? 'Book again' : 'Book');
 
+	$: contact = state?.contact ?? null;
 	$: actions = state?.actions ?? [];
 	$: map = byStep(actions);
 	$: noDrive = state?.drive.connected === false;
@@ -550,6 +502,19 @@
 			</div>
 		{/if}
 
+		{#key loadedFor}
+			{#if loadedFor}
+				<WelcomeEmailPanel
+					client={loadedFor}
+					leadOwner={state.lead.owner}
+					contact={state.contact ?? null}
+					{noDrive}
+					bind:email={welcome}
+					on:changed={() => loadedFor && load(loadedFor)}
+				/>
+			{/if}
+		{/key}
+
 		<div
 			class="rounded-2xl border border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800 overflow-hidden"
 		>
@@ -558,7 +523,6 @@
 				{@const job = runningFor($syncJobs, loadedFor, row.step)}
 				{@const chip = a ? STATUS_CHIP[a.status] : STATUS_CHIP.pending}
 				{@const err = a ? errorOf(a) : null}
-				{@const mode = a && row.kind === 'document' ? sendModeOf(a) : null}
 				{@const isStuck = !!a && !job && jobsLoaded && isStuckDrafting(a, $syncJobs, loadedFor)}
 				<div class="px-4 py-3.5">
 					<div class="flex items-start gap-3">
@@ -585,11 +549,6 @@
 							{#if err && a?.status === 'failed'}
 								<p class="text-xs text-red-600 dark:text-red-400 mt-1">{err.message}</p>
 							{/if}
-							{#if mode === 'unrecorded'}
-								<p class="text-xs text-amber-700 dark:text-amber-300 mt-1">
-									This email may already have gone out — check your Sent Items before using Send again.
-								</p>
-							{/if}
 							{#if a?.status === 'failed' && err?.code === 'sent_unrecorded' && row.kind === 'booking'}
 								<p class="text-xs text-amber-700 dark:text-amber-300 mt-1">
 									The invite may already be in your calendar — check it before booking again.
@@ -601,11 +560,11 @@
 							{#if a && row.kind === 'document' && a.status !== 'pending' && a.status !== 'drafting' && templateOf(a)}
 								<p class="text-xs text-gray-400 mt-1">From template: {templateOf(a)}</p>
 							{/if}
-							{#if a && row.kind === 'document' && a.status === 'ready' && !recipientOf(a, contact)}
-								<p class="text-xs text-amber-700 dark:text-amber-300 mt-1">{NO_EMAIL_HINT}</p>
+							{#if a && row.kind === 'document' && (a.status === 'sent' || a.status === 'done') && sentTo(a)}
+								<p class="text-xs text-gray-400 mt-1">Sent to {sentTo(a)}</p>
 							{/if}
-							{#if a && row.kind === 'document' && (a.status === 'sent' || a.status === 'done') && emailOf(a)?.to}
-								<p class="text-xs text-gray-400 mt-1">Sent to {emailOf(a)?.to}</p>
+							{#if a && row.kind === 'document' && a.status !== 'done' && leftOutOf(welcome, a.step)}
+								<p class="text-xs text-amber-700 dark:text-amber-300 mt-1">{NOT_IN_EMAIL_HINT}</p>
 							{/if}
 							{#if a && row.kind === 'booking' && slotOf(a)}
 								{@const b = bookingOf(a)}
@@ -640,17 +599,6 @@
 										class="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-850 transition"
 										><Eye className="size-4" /></a
 									>
-								{/if}
-								{#if mode}
-									<button
-										on:click={() => openSend(a, mode)}
-										disabled={!!job || (mode === 'send' && !canSend(a, contact))}
-										title={mode === 'send' && !canSend(a, contact) ? NO_EMAIL_HINT : sendLabel[mode]}
-										aria-label={sendLabel[mode]}
-										class="p-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black hover:opacity-90 disabled:opacity-40 transition"
-									>
-										<PaperAirplane className="size-4" />
-									</button>
 								{/if}
 								{#if a.status === 'pending' || (a.status === 'failed' && !a.draftRef) || isStuck}
 									<button
@@ -724,75 +672,6 @@
 	{/if}
 </div>
 
-{#if sendFor}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-		<div class="w-full max-w-xl rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-5">
-			<p class="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-				{sendsAgain(sendMode) ? 'Send again from your mailbox' : 'Send from your mailbox'}
-			</p>
-			<div class="text-sm mt-1 flex flex-wrap items-center gap-1">
-				<span>To</span>
-				{#if recipients.length > 1}
-					<label for="send-to" class="sr-only">Send to</label>
-					<select
-						id="send-to"
-						bind:value={sendTo}
-						class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-sm font-medium"
-					>
-						{#each recipients as addr}
-							<option value={addr}>{addr}</option>
-						{/each}
-					</select>
-				{:else}
-					<span class="font-medium">{sendTo || '(no email on file)'}</span>
-				{/if}
-				<span>· attaching</span>
-				<span class="font-medium">{String(sendFor.detail?.draft_name ?? '')}</span>
-			</div>
-			{#if sendMode === 'unrecorded'}
-				<p class="text-xs text-amber-700 dark:text-amber-300 mt-2">
-					The last send may have gone out. Check your Sent Items first — this sends another copy.
-				</p>
-			{/if}
-			<label class="block mt-3 text-xs text-gray-500"
-				>Subject
-				<input
-					bind:value={subject}
-					maxlength="200"
-					class="mt-1 w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
-				/>
-			</label>
-			<label class="block mt-3 text-xs text-gray-500"
-				>Body (HTML)
-				<textarea
-					bind:value={html}
-					rows="10"
-					class="mt-1 w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-mono"
-				></textarea>
-			</label>
-			<p class="text-xs text-gray-400 mt-1">
-				Only paragraphs, line breaks, bold, italic and lists are kept when sent.
-			</p>
-			<p class="text-xs text-gray-400 mt-2">
-				The attachment is the current file in the client's folder — edits made in Preview are included.
-			</p>
-			<div class="flex justify-end gap-2 mt-4">
-				<button
-					on:click={() => (sendFor = null)}
-					disabled={sending}
-					class="text-sm px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-850 transition"
-					>Cancel</button
-				>
-				<button
-					on:click={confirmSend}
-					disabled={sending || !sendTo || !subject.trim() || !html.trim()}
-					class="text-sm px-4 py-2 rounded-xl bg-black text-white dark:bg-white dark:text-black hover:opacity-90 disabled:opacity-40 transition"
-					>{sending ? 'Sending…' : sendLabel[sendMode]}</button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
 
 {#if linkFor}
 	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
