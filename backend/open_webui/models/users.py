@@ -80,6 +80,9 @@ class User(Base):  # identity & profile
     # axi: job title, signs emails and documents ({planner_title}). Admin-set
     # only, like xplan_access. Spec 2026-12-03-welcome-email-design §5.5.
     job_title = Column(String(100), nullable=True)
+    # axi: listed in "On behalf of" when sending client emails. Admin-set
+    # only; a job title alone is not a planner (welcome email spec §5.5a).
+    is_planner = Column(Boolean, nullable=False, default=False, server_default=false())
 
     # Timestamps (epoch seconds)
     last_active_at = Column(BigInteger)
@@ -118,6 +121,7 @@ class UserModel(BaseModel):
     oauth: dict | None = None
     xplan_access: bool = False
     job_title: str | None = None
+    is_planner: bool = False
     scim: dict | None = None
 
     last_active_at: int  # timestamp in epoch
@@ -271,6 +275,8 @@ class UserUpdateForm(BaseModel):
     xplan_access: bool | None = None
     # '' or blank clears it; absent leaves it unchanged.
     job_title: str | None = None
+    # Absent leaves it unchanged.
+    is_planner: bool | None = None
 
     @field_validator('profile_image_url', mode='before')
     @classmethod
@@ -566,6 +572,18 @@ class UsersTable:
         async with get_async_db_context(db) as session:
             result = await session.execute(select(exists(select(User))))
             return result.scalar()
+
+    async def get_planners(self, db: AsyncSession | None = None) -> list[dict]:
+        """axi: users with the Planner switch on (not pending), by name —
+        the "On behalf of" list for client emails."""
+        async with get_async_db_context(db) as session:
+            stmt = (
+                select(User)
+                .where(User.is_planner.is_(True), User.role.in_(['user', 'admin']))
+                .order_by(User.name)
+            )
+            rows = (await session.execute(stmt)).scalars().all()
+            return [{'id': u.id, 'name': u.name, 'email': u.email, 'job_title': u.job_title} for u in rows]
 
     async def get_first_user(self, db: AsyncSession | None = None) -> UserModel | None:
         """Return the earliest-created user (bootstrap admin detection)."""

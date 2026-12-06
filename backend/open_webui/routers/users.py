@@ -420,6 +420,16 @@ class UserActiveResponse(UserStatus):
     model_config = ConfigDict(extra='allow')
 
 
+@router.get('/planners', response_model=list[dict])
+async def get_planners(
+    user=Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """axi: the planners any signed-in user may send on behalf of
+    (id, name, email, job_title). Declared before /{user_id}."""
+    return await Users.get_planners(db=db)
+
+
 @router.get('/{user_id}', response_model=UserActiveResponse)
 async def get_user_by_id(user_id: str, user=Depends(get_admin_user), db: AsyncSession = Depends(get_async_session)):
 
@@ -623,6 +633,9 @@ async def update_user_by_id(
 
         if form_data.job_title is not None:
             update_data['job_title'] = form_data.job_title.strip() or None
+
+        if form_data.is_planner is not None:
+            update_data['is_planner'] = form_data.is_planner
 
         if update_data:
             updated_user = await Users.update_user_by_id(

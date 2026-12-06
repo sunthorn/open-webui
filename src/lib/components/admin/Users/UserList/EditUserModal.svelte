@@ -33,7 +33,8 @@
 				...selectedUser,
 				password: '',
 				xplan_access: selectedUser.xplan_access === true,
-				job_title: selectedUser.job_title ?? ''
+				job_title: selectedUser.job_title ?? '',
+				is_planner: selectedUser.is_planner === true
 			};
 			loadUserGroups();
 		}
@@ -46,7 +47,8 @@
 		email: '',
 		password: '',
 		xplan_access: false,
-		job_title: ''
+		job_title: '',
+		is_planner: false
 	};
 
 	let userGroups: any[] | null = null;
@@ -186,6 +188,16 @@
 												autocomplete="off"
 											/>
 										</div>
+									</div>
+
+									<div class="flex w-full items-start justify-between gap-3">
+										<div>
+											<div class="text-xs text-gray-500">{$i18n.t('Planner')}</div>
+											<div class="text-xs text-gray-400 mt-0.5">
+												{$i18n.t('Appears in "On behalf of" when sending client emails.')}
+											</div>
+										</div>
+										<Switch bind:state={_user.is_planner} />
 									</div>
 
 									<div class="flex flex-col w-full">

@@ -491,6 +491,8 @@ type UserUpdateForm = {
 	xplan_access?: boolean;
 	/** '' clears it; absent leaves it unchanged. */
 	job_title?: string;
+	/** Listed in "On behalf of" for client emails; absent leaves it unchanged. */
+	is_planner?: boolean;
 };
 
 export const updateUserById = async (token: string, userId: string, user: UserUpdateForm) => {
@@ -509,7 +511,8 @@ export const updateUserById = async (token: string, userId: string, user: UserUp
 			name: user.name,
 			password: user.password !== '' ? user.password : undefined,
 			xplan_access: user.xplan_access,
-			job_title: user.job_title
+			job_title: user.job_title,
+			is_planner: user.is_planner
 		})
 	})
 		.then(async (res) => {
