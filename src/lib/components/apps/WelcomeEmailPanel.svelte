@@ -139,8 +139,11 @@
 	const pickSendTemplate = () => {
 		notes = [];
 		confirmDelete = false;
-		if (!chosenTemplate) return;
-		const out = applySendTemplate(chosenTemplate, options.emailTemplates, options.documentTemplates);
+		// Not `chosenTemplate`: that `$:` value updates after this handler,
+		// so it would still be the previous pick.
+		const picked = sendTemplates.find((t) => t.id === sendTemplateId);
+		if (!picked) return;
+		const out = applySendTemplate(picked, options.emailTemplates, options.documentTemplates);
 		emailTemplateId = out.emailTemplateId ?? '';
 		steps = out.steps;
 		templateIds = out.templateIds;
