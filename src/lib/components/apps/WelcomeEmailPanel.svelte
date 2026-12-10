@@ -136,12 +136,14 @@
 	$: attachable = steps.length + templateIds.length + fileIds.length > 0;
 	$: preview = email ? DOMPurify.sanitize(email.html, { ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li'], ALLOWED_ATTR: [] }) : '';
 
-	const pickSendTemplate = () => {
+	const pickSendTemplate = (e: Event) => {
 		notes = [];
 		confirmDelete = false;
-		// Not `chosenTemplate`: that `$:` value updates after this handler,
-		// so it would still be the previous pick.
-		const picked = sendTemplates.find((t) => t.id === sendTemplateId);
+		// From the event, not sendTemplateId/chosenTemplate: Svelte 5 updates
+		// bind:value after this handler, so both still hold the previous pick.
+		const id = (e.currentTarget as HTMLSelectElement).value;
+		sendTemplateId = id;
+		const picked = sendTemplates.find((t) => t.id === id);
 		if (!picked) return;
 		const out = applySendTemplate(picked, options.emailTemplates, options.documentTemplates);
 		emailTemplateId = out.emailTemplateId ?? '';
