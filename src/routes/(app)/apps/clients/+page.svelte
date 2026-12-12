@@ -41,6 +41,9 @@
 		status: XplanEntityStatus | null;
 		type: XplanEntityType | null;
 	})[] = [];
+	// False until the first book read settles (either way): until then a lead
+	// has no name yet, and must not flash up as "Client <id>".
+	let bookLoaded = false;
 	let syncErr = '';
 	// Every client with an onboarding lead, from data-layer — grouped by
 	// stage below. Names come from the synced book; a lead whose client has
@@ -171,6 +174,8 @@
 							: (e?.message ?? 'Could not load the client book');
 				console.warn('client book:', e);
 			}
+		} finally {
+			bookLoaded = true;
 		}
 	};
 
@@ -353,7 +358,12 @@
 			stage,
 			leads: leads
 				.filter((l) => l.stage === stage)
-				.map((l) => ({ ...l, name: nameById.get(l.xplanClientId) ?? `Client ${l.xplanClientId}` }))
+				.map((l) => {
+					const known = nameById.get(l.xplanClientId);
+					// Name not known yet: a placeholder bar, not a fake name.
+					const pending = !known && !bookLoaded;
+					return { ...l, pending, name: known ?? (pending ? '' : `Client ${l.xplanClientId}`) };
+				})
 				.filter((l) => !q || l.name.toLowerCase().includes(q))
 		}))
 		.filter((g) => g.leads.length);
@@ -476,9 +486,14 @@
 				<p class="text-[11px] font-medium text-gray-400 mt-3 mb-1">{STAGE_LABEL[g.stage]} · {g.leads.length}</p>
 				<div class="rounded-2xl border border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800 overflow-hidden">
 					{#each g.leads as lead}
-						<button on:click={() => openLead(lead)} class="w-full flex items-center gap-3 px-4 py-3 text-sm text-left hover:bg-gray-50 dark:hover:bg-gray-850 transition">
-							<span class="size-8 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs font-semibold shrink-0">{lead.name.slice(0, 1).toUpperCase()}</span>
-							<span class="flex-1 min-w-0 truncate">{lead.name}</span>
+						<button on:click={() => openLead(lead)} disabled={lead.pending} class="w-full flex items-center gap-3 px-4 py-3 text-sm text-left hover:bg-gray-50 dark:hover:bg-gray-850 transition">
+							{#if lead.pending}
+								<span class="size-8 rounded-full bg-gray-100 dark:bg-gray-800 animate-pulse shrink-0"></span>
+								<span class="flex-1 min-w-0"><span class="block h-3.5 w-40 rounded bg-gray-100 dark:bg-gray-800 animate-pulse"></span></span>
+							{:else}
+								<span class="size-8 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs font-semibold shrink-0">{lead.name.slice(0, 1).toUpperCase()}</span>
+								<span class="flex-1 min-w-0 truncate">{lead.name}</span>
+							{/if}
 							<span class="text-xs text-gray-400 tabular-nums">{lead.done ?? 0}/{lead.total ?? 0} done</span>
 						</button>
 					{/each}
