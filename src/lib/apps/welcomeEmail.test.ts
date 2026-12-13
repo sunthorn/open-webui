@@ -61,7 +61,7 @@ describe('applySendTemplate', () => {
 		const out = applySendTemplate(st, emails, docs);
 		expect(out.emailTemplateId).toBeNull();
 		expect(out.notes).toContain(
-			'The email template saved in "Standard" is no longer published — pick an email template'
+			'The email wording in preset "Standard" is no longer published — pick the email wording'
 		);
 	});
 	it('keeps the rows and the templates still published, and notes the rest', () => {

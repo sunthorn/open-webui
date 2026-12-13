@@ -130,6 +130,7 @@
 	$: drafting = draftingFor($syncJobs.running, client);
 
 	$: state = emailStateOf(email);
+	$: sendingFor = plannerId && plannerId !== $user?.id ? (planners.find((p) => p.id === plannerId)?.name ?? '') : '';
 	$: onBehalf = !!email?.planner && email.planner.id !== $user?.id;
 	$: recipients = [...new Set([...(contact?.emails ?? []), ...(to ? [to] : [])])];
 	$: chosenTemplate = sendTemplates.find((t) => t.id === sendTemplateId) ?? null;
@@ -247,21 +248,7 @@
 
 	<div class="grid gap-3 sm:grid-cols-3">
 		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			On behalf of
-			{#if loaded && planners.length === 0}
-				<span class="text-xs text-amber-700 dark:text-amber-300">{NO_PLANNERS}</span>
-			{:else}
-				<select bind:value={plannerId} class={field}>
-					<option value="" disabled>Pick a planner</option>
-					{#each planners as p}
-						<option value={p.id}>{p.name}{p.title ? ` — ${p.title}` : ''}</option>
-					{/each}
-				</select>
-			{/if}
-		</label>
-
-		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			Send template
+			Preset
 			<select bind:value={sendTemplateId} on:change={pickSendTemplate} class={field}>
 				<option value="">None</option>
 				{#each sendTemplates as t}
@@ -271,16 +258,31 @@
 		</label>
 
 		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			Email template
+			From
+			{#if loaded && planners.length === 0}
+				<span class="text-xs text-amber-700 dark:text-amber-300">{NO_PLANNERS}</span>
+			{:else}
+				<select bind:value={plannerId} class={field}>
+					<option value="" disabled>Pick a planner</option>
+					{#each planners as p}
+						<option value={p.id}>{p.name}{p.title ? ` — ${p.title}` : ''}</option>
+					{/each}
+				</select>
+				{#if sendingFor}<span class="text-xs text-gray-400">You're sending for {sendingFor}</span>{/if}
+			{/if}
+		</label>
+
+		<label class="text-xs text-gray-500 flex flex-col gap-1">
+			Email wording
 			<select bind:value={emailTemplateId} class={field}>
-				<option value="" disabled>Pick an email template</option>
+				<option value="" disabled>Pick the email wording</option>
 				{#each options.emailTemplates as t}
 					<option value={t.id}>{t.name}</option>
 				{/each}
 			</select>
 			{#if loaded && options.emailTemplates.length === 0}
 				<span class="text-xs text-amber-700 dark:text-amber-300"
-					>No published email templates — upload one as type Email in Documents › Templates</span
+					>No email wording yet — upload one as type Email in Documents › Templates</span
 				>
 			{/if}
 		</label>
@@ -346,11 +348,11 @@
 			{email ? 'Prepare again' : 'Prepare welcome email'}
 		</button>
 		{#if naming}
-			<input bind:value={stName} maxlength="100" placeholder="Send template name" class={field} aria-label="Send template name" />
+			<input bind:value={stName} maxlength="100" placeholder="Preset name" class={field} aria-label="Preset name" />
 			<button class={small} on:click={saveTemplate} disabled={!stName.trim()}>Save</button>
 			<button class={small} on:click={() => (naming = null)}>Cancel</button>
 		{:else}
-			<button class={small} disabled={!emailTemplateId} on:click={() => { naming = 'save'; stName = ''; }}>Save as send template</button>
+			<button class={small} disabled={!emailTemplateId} on:click={() => { naming = 'save'; stName = ''; }}>Save as preset</button>
 			{#if chosenTemplate}
 				<button class={small} on:click={() => { naming = 'rename'; stName = chosenTemplate?.name ?? ''; }}>Rename</button>
 				{#if confirmDelete}
@@ -377,7 +379,7 @@
 				<dl class="text-sm grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1">
 					<dt class="text-gray-400">From</dt>
 					<dd>
-						{email.planner?.name ?? ''}{#if onBehalf}<span class="text-gray-400"> · sent by you on their behalf</span>{/if}
+						{email.planner?.name ?? ''}{#if onBehalf}<span class="text-gray-400"> · sent by you for them</span>{/if}
 					</dd>
 					<dt class="text-gray-400">To</dt>
 					<dd>
@@ -405,7 +407,7 @@
 				</ul>
 				{#if email.emailTemplate}
 					<p class="text-xs text-gray-400 mt-2">
-						Email template: {email.emailTemplate.name} v{email.emailTemplate.versionNumber}
+						Email wording: {email.emailTemplate.name} v{email.emailTemplate.versionNumber}
 					</p>
 				{/if}
 				{#if email.sent}

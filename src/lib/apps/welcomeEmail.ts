@@ -33,7 +33,7 @@ export const applySendTemplate = (
 	const notes: string[] = [];
 	const emailOk = emailTemplates.some((e) => e.id === t.emailTemplateId);
 	if (!emailOk)
-		notes.push(`The email template saved in "${t.name}" is no longer published — pick an email template`);
+		notes.push(`The email wording in preset "${t.name}" is no longer published — pick the email wording`);
 	const published = new Set(documentTemplates.map((d) => d.id));
 	const templateIds = t.attachments.templateIds.filter((id) => published.has(id));
 	if (templateIds.length < t.attachments.templateIds.length)
