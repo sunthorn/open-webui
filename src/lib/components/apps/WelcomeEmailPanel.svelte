@@ -248,7 +248,7 @@
 
 	<div class="grid gap-3 sm:grid-cols-3">
 		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			Preset
+			Saved preset
 			<select bind:value={sendTemplateId} on:change={pickSendTemplate} class={field}>
 				<option value="">None</option>
 				{#each sendTemplates as t}
@@ -258,7 +258,7 @@
 		</label>
 
 		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			From
+			Send as
 			{#if loaded && planners.length === 0}
 				<span class="text-xs text-amber-700 dark:text-amber-300">{NO_PLANNERS}</span>
 			{:else}
@@ -273,16 +273,16 @@
 		</label>
 
 		<label class="text-xs text-gray-500 flex flex-col gap-1">
-			Email wording
+			Email template
 			<select bind:value={emailTemplateId} class={field}>
-				<option value="" disabled>Pick the email wording</option>
+				<option value="" disabled>Pick an email template</option>
 				{#each options.emailTemplates as t}
 					<option value={t.id}>{t.name}</option>
 				{/each}
 			</select>
 			{#if loaded && options.emailTemplates.length === 0}
 				<span class="text-xs text-amber-700 dark:text-amber-300"
-					>No email wording yet — upload one as type Email in Documents › Templates</span
+					>No email templates yet — upload one as type Email in Documents › Templates</span
 				>
 			{/if}
 		</label>
@@ -379,7 +379,7 @@
 				<dl class="text-sm grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1">
 					<dt class="text-gray-400">From</dt>
 					<dd>
-						{email.planner?.name ?? ''}{#if onBehalf}<span class="text-gray-400"> · sent by you for them</span>{/if}
+						{email.planner?.name ?? ''}{#if onBehalf}<span class="text-gray-400">&nbsp;· sent by you for them</span>{/if}
 					</dd>
 					<dt class="text-gray-400">To</dt>
 					<dd>
@@ -407,7 +407,7 @@
 				</ul>
 				{#if email.emailTemplate}
 					<p class="text-xs text-gray-400 mt-2">
-						Email wording: {email.emailTemplate.name} v{email.emailTemplate.versionNumber}
+						Email template: {email.emailTemplate.name} v{email.emailTemplate.versionNumber}
 					</p>
 				{/if}
 				{#if email.sent}
