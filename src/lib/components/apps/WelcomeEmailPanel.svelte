@@ -128,6 +128,13 @@
 	}
 	$: working = $syncJobs.running.find((j) => j.kind.startsWith('onb_email_') && j.params?.client === client);
 	$: drafting = draftingFor($syncJobs.running, client);
+	// A redraft after Prepare makes the prepared email stale on the server;
+	// re-read it when drafting ends so Send greys out without a page reload.
+	let wasDrafting = false;
+	$: {
+		if (wasDrafting && !drafting) void reloadEmail();
+		wasDrafting = drafting;
+	}
 
 	$: state = emailStateOf(email);
 	$: sendingFor = plannerId && plannerId !== $user?.id ? (planners.find((p) => p.id === plannerId)?.name ?? '') : '';
