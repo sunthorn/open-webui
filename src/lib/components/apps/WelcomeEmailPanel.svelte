@@ -397,6 +397,11 @@
 						{:else}
 							{to || '(no email on file — add it in XPLAN)'}
 						{/if}
+						{#if email.testServer}
+							<p class="text-xs text-amber-700 dark:text-amber-300 mt-1">
+								Test server: this goes to {email.testTo ?? 'you'}, marked TEST, not to the client.
+							</p>
+						{/if}
 					</dd>
 					<dt class="text-gray-400">Subject</dt>
 					<dd class="font-medium">{email.subject}</dd>
@@ -418,11 +423,16 @@
 					</p>
 				{/if}
 				{#if email.sent}
-					<p class="text-xs text-gray-400 mt-1">Sent to {email.sent.to} · {new Date(email.sent.at).toLocaleString()}</p>
+					<p class="text-xs text-gray-400 mt-1">
+						{#if email.sent.deliveredTo}Test copy sent to {email.sent.deliveredTo} (meant for {email.sent.to}){:else}Sent to {email.sent.to}{/if}
+						· {new Date(email.sent.at).toLocaleString()}
+					</p>
 				{/if}
 				<div class="flex justify-end items-center gap-2 mt-3">
 					{#if confirmAgain}
-						<span class="text-xs text-amber-700 dark:text-amber-300">The client already has this email.</span>
+						<span class="text-xs text-amber-700 dark:text-amber-300"
+							>{email.sent?.deliveredTo ? 'A test copy already went out.' : 'The client already has this email.'}</span
+						>
 						<button class={small} on:click={() => (confirmAgain = false)}>Cancel</button>
 					{/if}
 					<button
@@ -430,7 +440,11 @@
 						disabled={busy || !!working || !canSendEmail(email, to)}
 						class="rounded-xl bg-black text-white dark:bg-white dark:text-black px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40 transition"
 					>
-						{confirmAgain ? `Send a second copy to ${to}` : needsAgain(email) ? 'Send again' : 'Send'}
+						{confirmAgain
+							? `Send a second copy to ${email.testServer ? (email.testTo ?? 'you') : to}`
+							: needsAgain(email)
+								? 'Send again'
+								: 'Send'}
 					</button>
 				</div>
 			{/if}

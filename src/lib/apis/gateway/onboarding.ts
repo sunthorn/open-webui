@@ -160,7 +160,11 @@ export interface WelcomeEmail {
 	stale: boolean;
 	/** `phase`: did Prepare or Send fail (a failed Prepare leaves nothing to send). */
 	error: { code: string; message: string; phase?: 'prepare' | 'send' } | null;
-	sent: { at: string; to: string; by: string; messageId: string } | null;
+	// deliveredTo: off production the mail went to the sender instead of `to`.
+	sent: { at: string; to: string; by: string; messageId: string; deliveredTo?: string | null } | null;
+	// Off production a Send goes to the caller (testTo), not the client.
+	testServer?: boolean;
+	testTo?: string | null;
 	/** A send that may have mailed the client (no answer, or not recorded): only Send again. */
 	maybeSent?: boolean;
 }
